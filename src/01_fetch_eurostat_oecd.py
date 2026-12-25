@@ -2,9 +2,9 @@
 """
 01_fetch_eurostat_oecd.py — Fetch Eurostat isoc_eb_ain2 enterprise AI adoption panel.
 
-Reads endpoint and defaults from config/search_config.yaml, parses JSON-stat 2.0
-responses into a tidy CSV panel, and exports a sector-level summary table.
-Supports --offline-fixture for deterministic offline tests and dry runs.
+Enforces unit=PC_ENT (percentage of enterprises) to prevent double-counting across
+units, and separates aggregate geographies (EU27_2020, EA) from individual countries
+in sector-year summary tables. Supports --offline-fixture for deterministic offline tests.
 """
 
 from __future__ import annotations
@@ -12,14 +12,17 @@ from __future__ import annotations
 import argparse
 import itertools
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, Iterable, List
 
+import numpy as np
 import pandas as pd
 import requests
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = REPO_ROOT / "config" / "search_config.yaml"
+DEFAULT_AGGREGATE_GEOS = ("EU27_2020", "EA")
+DEFAULT_UNIT = "PC_ENT"
 
 
 def load_config(config_path: Path = DEFAULT_CONFIG) -> Dict[str, Any]:
@@ -29,7 +32,6 @@ def load_config(config_path: Path = DEFAULT_CONFIG) -> Dict[str, Any]:
 def parse_jsonstat_to_df(payload: Dict[str, Any]) -> pd.DataFrame:
     """Parse Eurostat JSON-stat 2.0 payload into a tidy DataFrame."""
     dim_ids: List[str] = list(payload["id"])
-    sizes: List[int] = list(payload["size"])
     dimensions: Dict[str, Any] = payload["dimension"]
     values_raw = payload.get("value", {})
 
@@ -42,7 +44,6 @@ def parse_jsonstat_to_df(payload: Dict[str, Any]) -> pd.DataFrame:
             ordered = list(cat_index)
         dim_codes.append(ordered)
 
-    # JSON-stat values can be a sparse dict keyed by stringified flat index or a dense list
     if isinstance(values_raw, list):
         val_map = {idx: v for idx, v in enumerate(values_raw) if v is not None}
     else:
@@ -59,7 +60,7 @@ def parse_jsonstat_to_df(payload: Dict[str, Any]) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     if df.empty:
         return pd.DataFrame(
-            columns=["country_iso3", "year", "nace_code", "indic_is", "size_emp", "ai_adoption_pct"]
+            columns=["country_iso3", "year", "nace_code", "indic_is", "unit", "size_emp", "ai_adoption_pct"]
         )
 
     rename_map = {
@@ -76,26 +77,26 @@ def parse_jsonstat_to_df(payload: Dict[str, Any]) -> pd.DataFrame:
 def build_offline_fixture() -> pd.DataFrame:
     """Create a small deterministic fixture panel for offline verification only."""
     records = [
-        ("EU27_2020", 2021, "C", "E_AI_TANY", "GE10", 6.9),
-        ("EU27_2020", 2023, "C", "E_AI_TANY", "GE10", 7.8),
-        ("EU27_2020", 2024, "C", "E_AI_TANY", "GE10", 13.5),
-        ("EU27_2020", 2025, "C", "E_AI_TANY", "GE10", 18.2),
-        ("EU27_2020", 2021, "J", "E_AI_TANY", "GE10", 25.0),
-        ("EU27_2020", 2023, "J", "E_AI_TANY", "GE10", 29.4),
-        ("EU27_2020", 2024, "J", "E_AI_TANY", "GE10", 41.2),
-        ("EU27_2020", 2025, "J", "E_AI_TANY", "GE10", 48.6),
-        ("EU27_2020", 2024, "M", "E_AI_TANY", "GE10", 22.8),
-        ("EU27_2020", 2025, "M", "E_AI_TANY", "GE10", 29.1),
-        ("EU27_2020", 2024, "G", "E_AI_TANY", "GE10", 10.7),
-        ("EU27_2020", 2025, "G", "E_AI_TANY", "GE10", 14.4),
-        ("DE", 2024, "J", "E_AI_TANY", "GE10", 45.1),
-        ("DE", 2025, "J", "E_AI_TANY", "GE10", 52.3),
-        ("FR", 2024, "M", "E_AI_TANY", "GE10", 19.6),
-        ("NL", 2024, "J", "E_AI_TANY", "GE10", 49.0),
+        ("EU27_2020", 2021, "C", "E_AI_TANY", "PC_ENT", "GE10", 6.9),
+        ("EU27_2020", 2023, "C", "E_AI_TANY", "PC_ENT", "GE10", 7.8),
+        ("EU27_2020", 2024, "C", "E_AI_TANY", "PC_ENT", "GE10", 13.5),
+        ("EU27_2020", 2025, "C", "E_AI_TANY", "PC_ENT", "GE10", 18.2),
+        ("EU27_2020", 2021, "J", "E_AI_TANY", "PC_ENT", "GE10", 25.0),
+        ("EU27_2020", 2023, "J", "E_AI_TANY", "PC_ENT", "GE10", 29.4),
+        ("EU27_2020", 2024, "J", "E_AI_TANY", "PC_ENT", "GE10", 41.2),
+        ("EU27_2020", 2025, "J", "E_AI_TANY", "PC_ENT", "GE10", 48.6),
+        ("EU27_2020", 2024, "M", "E_AI_TANY", "PC_ENT", "GE10", 22.8),
+        ("EU27_2020", 2025, "M", "E_AI_TANY", "PC_ENT", "GE10", 29.1),
+        ("EU27_2020", 2024, "G", "E_AI_TANY", "PC_ENT", "GE10", 10.7),
+        ("EU27_2020", 2025, "G", "E_AI_TANY", "PC_ENT", "GE10", 14.4),
+        ("DE", 2024, "J", "E_AI_TANY", "PC_ENT", "GE10", 45.1),
+        ("DE", 2025, "J", "E_AI_TANY", "PC_ENT", "GE10", 52.3),
+        ("FR", 2024, "M", "E_AI_TANY", "PC_ENT", "GE10", 19.6),
+        ("NL", 2024, "J", "E_AI_TANY", "PC_ENT", "GE10", 49.0),
     ]
     return pd.DataFrame(
         records,
-        columns=["country_iso3", "year", "nace_code", "indic_is", "size_emp", "ai_adoption_pct"],
+        columns=["country_iso3", "year", "nace_code", "indic_is", "unit", "size_emp", "ai_adoption_pct"],
     )
 
 
@@ -106,6 +107,7 @@ def fetch_eurostat_panel(cfg: Dict[str, Any], mode: str = "pilot", timeout: int 
         ("format", "JSON"),
         ("lang", "EN"),
         ("indic_is", src_cfg.get("default_indicator", "E_AI_TANY")),
+        ("unit", src_cfg.get("default_unit", DEFAULT_UNIT)),
         ("size_emp", src_cfg.get("default_size_emp", "GE10")),
     ]
     if mode == "pilot":
@@ -116,20 +118,67 @@ def fetch_eurostat_panel(cfg: Dict[str, Any], mode: str = "pilot", timeout: int 
     return parse_jsonstat_to_df(response.json())
 
 
-def summarize_by_sector(df: pd.DataFrame) -> pd.DataFrame:
+def summarize_by_sector(
+    df: pd.DataFrame,
+    aggregate_geos: Iterable[str] = DEFAULT_AGGREGATE_GEOS,
+    target_unit: str = DEFAULT_UNIT,
+) -> pd.DataFrame:
+    """Summarize Eurostat panel by NACE sector and year without double-counting units or aggregates."""
+    cols = [
+        "nace_code",
+        "year",
+        "n_countries",
+        "mean_ai_adoption_pct",
+        "median_ai_adoption_pct",
+        "eu27_ai_adoption_pct",
+    ]
     if df.empty:
-        return pd.DataFrame(
-            columns=["nace_code", "year", "n_geos", "mean_ai_adoption_pct", "median_ai_adoption_pct"]
+        return pd.DataFrame(columns=cols)
+
+    work = df.copy()
+    if "unit" in work.columns and target_unit in set(work["unit"].dropna()):
+        work = work[work["unit"] == target_unit].copy()
+
+    agg_set = set(aggregate_geos)
+
+    # Extract EU27_2020 reference benchmark separately
+    eu27_rows = work[work["country_iso3"] == "EU27_2020"]
+    if not eu27_rows.empty:
+        eu27_ref = (
+            eu27_rows.groupby(["nace_code", "year"], dropna=True)["ai_adoption_pct"]
+            .mean()
+            .reset_index()
+            .rename(columns={"ai_adoption_pct": "eu27_ai_adoption_pct"})
         )
-    summary = (
-        df.groupby(["nace_code", "year"], dropna=True)["ai_adoption_pct"]
-        .agg(n_geos="count", mean_ai_adoption_pct="mean", median_ai_adoption_pct="median")
-        .reset_index()
-        .sort_values(["nace_code", "year"])
-    )
-    summary["mean_ai_adoption_pct"] = summary["mean_ai_adoption_pct"].round(2)
-    summary["median_ai_adoption_pct"] = summary["median_ai_adoption_pct"].round(2)
-    return summary
+        eu27_ref["eu27_ai_adoption_pct"] = eu27_ref["eu27_ai_adoption_pct"].round(2)
+    else:
+        eu27_ref = pd.DataFrame(columns=["nace_code", "year", "eu27_ai_adoption_pct"])
+
+    # Compute cross-country stats strictly over non-aggregate country codes
+    countries_only = work[~work["country_iso3"].isin(agg_set)].copy()
+    if not countries_only.empty:
+        country_summary = (
+            countries_only.drop_duplicates(subset=["country_iso3", "nace_code", "year"])
+            .groupby(["nace_code", "year"], dropna=True)["ai_adoption_pct"]
+            .agg(n_countries="count", mean_ai_adoption_pct="mean", median_ai_adoption_pct="median")
+            .reset_index()
+        )
+        country_summary["mean_ai_adoption_pct"] = country_summary["mean_ai_adoption_pct"].round(2)
+        country_summary["median_ai_adoption_pct"] = country_summary["median_ai_adoption_pct"].round(2)
+    else:
+        country_summary = pd.DataFrame(
+            columns=["nace_code", "year", "n_countries", "mean_ai_adoption_pct", "median_ai_adoption_pct"]
+        )
+
+    if country_summary.empty and eu27_ref.empty:
+        return pd.DataFrame(columns=cols)
+
+    merged = country_summary.merge(eu27_ref, on=["nace_code", "year"], how="outer")
+    merged["n_countries"] = merged["n_countries"].fillna(0).astype(int)
+    for col in ["mean_ai_adoption_pct", "median_ai_adoption_pct", "eu27_ai_adoption_pct"]:
+        if col not in merged.columns:
+            merged[col] = np.nan
+    return merged[cols].sort_values(["nace_code", "year"]).reset_index(drop=True)
 
 
 def main(argv: List[str] | None = None) -> int:
@@ -141,6 +190,10 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     cfg = load_config(args.config)
+    src_cfg = cfg["macro_open_data"]["sources"]["eurostat_isoc_eb_ain2"]
+    target_unit = str(src_cfg.get("default_unit", DEFAULT_UNIT))
+    agg_geos = tuple(src_cfg.get("aggregate_geos", DEFAULT_AGGREGATE_GEOS))
+
     if args.offline_fixture:
         df = build_offline_fixture()
         source_label = "offline_fixture"
@@ -154,10 +207,10 @@ def main(argv: List[str] | None = None) -> int:
     table_path.parent.mkdir(parents=True, exist_ok=True)
 
     df.to_csv(panel_path, index=False)
-    summary = summarize_by_sector(df)
+    summary = summarize_by_sector(df, aggregate_geos=agg_geos, target_unit=target_unit)
     summary.to_csv(table_path, index=False)
 
-    print(f"[{source_label}] Saved {len(df)} rows -> {panel_path}")
+    print(f"[{source_label}] Saved {len(df)} rows (unit={target_unit}) -> {panel_path}")
     print(f"[{source_label}] Saved {len(summary)} summary rows -> {table_path}")
     return 0
 

@@ -22,6 +22,10 @@ literature_search:
     - "authorships"
     - "abstract_inverted_index"
   retraction_filter: false
+  vaccaro_2024_benchmark:
+    doi: "https://doi.org/10.1038/s41562-024-02024-1"
+    osf_preregistration_url: "https://osf.io/wrq7c/"
+    pmc_url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11659167/"
   databases:
     - "OpenAlex API (filter + select)"
     - "Semantic Scholar"
@@ -70,7 +74,10 @@ macro_open_data:
       browser_url: "https://ec.europa.eu/eurostat/databrowser/view/isoc_eb_ain2/"
       coverage: "2021-2025 (updated Dec 2026)"
       default_indicator: "E_AI_TANY"
+      default_unit: "PC_ENT"
       default_size_emp: "GE10"
+      aggregate_geos: ["EU27_2020", "EA"]
+      covered_nace_sections: ["C", "D", "E", "F", "G", "H", "I", "J", "L", "M", "N"]
       pilot_geos: ["EU27_2020", "DE", "FR", "NL", "SE"]
     oecd_ai_observatory:
       url: "https://oecd.ai/en/"

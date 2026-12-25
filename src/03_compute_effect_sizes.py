@@ -81,10 +81,18 @@ def map_domain_to_nace(domain: str, mapping_dict: Dict[str, str]) -> str:
     return "UNASSIGNED"
 
 
-def compute_dual_baselines(df: pd.DataFrame, mapping_dict: Dict[str, str] | None = None) -> pd.DataFrame:
-    """Add dual-baseline Hedges' g columns (synergy & augmentation) and NACE mapping."""
+DEFAULT_COVERED_NACE_SECTIONS = frozenset({"C", "D", "E", "F", "G", "H", "I", "J", "L", "M", "N"})
+
+
+def compute_dual_baselines(
+    df: pd.DataFrame,
+    mapping_dict: Dict[str, str] | None = None,
+    covered_nace_sections: Iterable[str] | None = None,
+) -> pd.DataFrame:
+    """Add dual-baseline Hedges' g columns (synergy & augmentation), NACE mapping, and Eurostat scope flag."""
     out = df.copy()
     mapping_dict = mapping_dict or {}
+    covered_set = set(covered_nace_sections) if covered_nace_sections is not None else set(DEFAULT_COVERED_NACE_SECTIONS)
 
     g_syn: List[float] = []
     v_syn: List[float] = []
@@ -128,6 +136,7 @@ def compute_dual_baselines(df: pd.DataFrame, mapping_dict: Dict[str, str] | None
     out["g_augmentation"] = np.round(g_aug, 6)
     out["var_augmentation"] = np.round(v_aug, 6)
     out["nace_code"] = nace_codes
+    out["nace_in_eurostat_scope"] = [code in covered_set for code in nace_codes]
     return out
 
 
@@ -176,6 +185,12 @@ def main(argv: List[str] | None = None) -> int:
 
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     mapping_dict = cfg.get("nace_domain_mapping", {})
+    covered_nace = (
+        cfg.get("macro_open_data", {})
+        .get("sources", {})
+        .get("eurostat_isoc_eb_ain2", {})
+        .get("covered_nace_sections", list(DEFAULT_COVERED_NACE_SECTIONS))
+    )
 
     if not args.input.exists():
         raise FileNotFoundError(
@@ -187,7 +202,7 @@ def main(argv: List[str] | None = None) -> int:
     if raw_df.empty:
         raise ValueError(f"Input CSV is empty: {args.input}")
 
-    df = compute_dual_baselines(raw_df, mapping_dict=mapping_dict)
+    df = compute_dual_baselines(raw_df, mapping_dict=mapping_dict, covered_nace_sections=covered_nace)
     euro_df = pd.read_csv(args.eurostat) if args.eurostat.exists() else pd.DataFrame()
     merged = merge_eurostat_panel(df, euro_df)
 
@@ -214,6 +229,7 @@ def main(argv: List[str] | None = None) -> int:
                 "n_recheck_items": n_recheck,
                 "cohens_kappa": round(float(kappa), 4) if pd.notna(kappa) else np.nan,
                 "n_unassigned_nace": int((merged["nace_code"] == "UNASSIGNED").sum()),
+                "n_eurostat_in_scope": int(merged["nace_in_eurostat_scope"].sum()),
             }
         ]
     )

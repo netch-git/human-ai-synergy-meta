@@ -43,10 +43,11 @@ human-ai-synergy-meta/
 │   ├── proposal.md                         # Full Japanese research proposal & OSF draft
 │   └── coding_template.csv                 # Vaccaro et al. (2024)+ coding schema template
 ├── src/
-│   ├── 01_fetch_eurostat_oecd.py           # Step 1: Fetch Eurostat isoc_eb_ain2 JSON-stat panel
+│   ├── 01_fetch_eurostat_oecd.py           # Step 1: Fetch Eurostat isoc_eb_ain2 (strict unit=PC_ENT)
 │   ├── 02_fetch_openalex_pilot.py          # Step 2: OpenAlex structured filter/select retrieval
+│   ├── 02b_screen_and_seed_coding.py       # Step 2b: PRISMA triage & Vaccaro (2024) CSV importer
 │   ├── 03_compute_effect_sizes.py          # Step 3: Hedges' g, dual baselines, kappa & NACE merge
-│   ├── 04_meta_analysis.R                  # Step 4: 3-level REML + CR2 RVE + bias tests (R)
+│   ├── 04_meta_analysis.R                  # Step 4: 3-level REML + CR2 RVE + scope/bias tests (R)
 │   ├── 05_plot_figures.py                  # Step 5: 300 DPI publication figures (Figs. 1–3)
 │   └── 06_audit_manuscript.py              # Step 6: Strict self-audit (AI tells, placeholders)
 ├── scripts/
@@ -65,6 +66,11 @@ human-ai-synergy-meta/
     └── test_pipeline.py                    # Unit tests for effect sizes, audit, CLI & Colab
 ```
 
+## Eurostat Data Scope Note
+
+- `src/01_fetch_eurostat_oecd.py` strictly filters `unit=PC_ENT` (percentage of enterprises) to avoid double-counting across Eurostat measurement units, and reports `EU27_2020` separately (`eu27_ai_adoption_pct`) from individual-country means/medians (`n_countries`).
+- Eurostat `isoc_eb_ain2` (`C10-S951_X_K`) covers NACE Rev. 2 sections `C, D, E, F, G, H, I, J, L, M, N` and excludes `K` (finance), `Q` (healthcare), and `R` (creative/arts). `src/03_compute_effect_sizes.py` adds `nace_in_eurostat_scope`, and `src/04_meta_analysis.R` runs an explicit `Synergy_Eurostat_InScope_Only` sensitivity check.
+
 ## Quick Start (Local CLI)
 
 ```bash
@@ -72,12 +78,16 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Step 1: Fetch Eurostat isoc_eb_ain2 panel (or use --offline-fixture for dry run)
+# Step 1: Fetch Eurostat isoc_eb_ain2 panel (strict unit=PC_ENT; or --offline-fixture)
 python3 src/01_fetch_eurostat_oecd.py --mode pilot
 
 # Step 2: Retrieve OpenAlex candidates (set OPENALEX_API_KEY in environment)
 export OPENALEX_API_KEY="your_key_here"
 python3 src/02_fetch_openalex_pilot.py --mode pilot
+
+# Step 2b: Triage OpenAlex candidates (and optionally import Vaccaro et al. 2024 CSV)
+python3 src/02b_screen_and_seed_coding.py --screen-openalex data/processed/openalex_candidates.csv
+# python3 src/02b_screen_and_seed_coding.py --import-vaccaro data/raw/vaccaro_2024.csv
 
 # Step 3: Compute dual-baseline Hedges' g, Cohen's kappa & merge NACE panel
 python3 src/03_compute_effect_sizes.py --input data/raw/coded_studies.csv

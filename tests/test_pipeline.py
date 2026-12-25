@@ -30,6 +30,7 @@ def load_module(name: str, rel_path: str):
 MOD_ES = load_module("mod_03_es", "src/03_compute_effect_sizes.py")
 MOD_EURO = load_module("mod_01_euro", "src/01_fetch_eurostat_oecd.py")
 MOD_OA = load_module("mod_02_oa", "src/02_fetch_openalex_pilot.py")
+MOD_SCREEN = load_module("mod_02b_screen", "src/02b_screen_and_seed_coding.py")
 MOD_AUDIT = load_module("mod_06_audit", "src/06_audit_manuscript.py")
 MOD_META = load_module("mod_apply_meta", "scripts/apply_submission_metadata.py")
 
@@ -203,10 +204,104 @@ class TestPipeline(unittest.TestCase):
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         self.assertGreaterEqual(nb.get("nbformat", 0), 4)
         code_cells = [c for c in nb.get("cells", []) if c.get("cell_type") == "code"]
-        self.assertGreaterEqual(len(code_cells), 6)
+        self.assertGreaterEqual(len(code_cells), 7)
         for cell in code_cells:
             src = "".join(cell.get("source", []))
             self.assertTrue(src.strip(), f"Empty code cell: {cell.get('id')}")
+
+    def test_eurostat_unit_filter_and_aggregate_separation(self) -> None:
+        raw = pd.DataFrame(
+            [
+                {"country_iso3": "EU27_2020", "year": 2025, "nace_code": "J", "unit": "PC_ENT", "ai_adoption_pct": 50.0},
+                {"country_iso3": "EA", "year": 2025, "nace_code": "J", "unit": "PC_ENT", "ai_adoption_pct": 52.0},
+                {"country_iso3": "DE", "year": 2025, "nace_code": "J", "unit": "PC_ENT", "ai_adoption_pct": 60.0},
+                {"country_iso3": "FR", "year": 2025, "nace_code": "J", "unit": "PC_ENT", "ai_adoption_pct": 40.0},
+                # Different unit that must be excluded to prevent double-counting
+                {"country_iso3": "DE", "year": 2025, "nace_code": "J", "unit": "PC_ENT_IUSE", "ai_adoption_pct": 99.9},
+                {"country_iso3": "FR", "year": 2025, "nace_code": "J", "unit": "PC_ENT_IUSE", "ai_adoption_pct": 99.9},
+            ]
+        )
+        summary = MOD_EURO.summarize_by_sector(raw, aggregate_geos=("EU27_2020", "EA"), target_unit="PC_ENT")
+        self.assertEqual(len(summary), 1)
+        row = summary.iloc[0]
+        self.assertEqual(int(row["n_countries"]), 2)
+        self.assertAlmostEqual(float(row["mean_ai_adoption_pct"]), 50.0)
+        self.assertAlmostEqual(float(row["median_ai_adoption_pct"]), 50.0)
+        self.assertAlmostEqual(float(row["eu27_ai_adoption_pct"]), 50.0)
+
+    def test_nace_in_eurostat_scope_flag(self) -> None:
+        df = pd.DataFrame(
+            [
+                {"study_id": "S1", "effect_id": "E1", "domain": "software", "n_human": 20, "mean_human": 70, "sd_human": 10, "n_ai": 20, "mean_ai": 75, "sd_ai": 10, "n_collab": 20, "mean_collab": 78, "sd_collab": 10},
+                {"study_id": "S2", "effect_id": "E2", "domain": "healthcare", "n_human": 20, "mean_human": 70, "sd_human": 10, "n_ai": 20, "mean_ai": 75, "sd_ai": 10, "n_collab": 20, "mean_collab": 72, "sd_collab": 10},
+                {"study_id": "S3", "effect_id": "E3", "domain": "finance", "n_human": 20, "mean_human": 70, "sd_human": 10, "n_ai": 20, "mean_ai": 75, "sd_ai": 10, "n_collab": 20, "mean_collab": 74, "sd_collab": 10},
+                {"study_id": "S4", "effect_id": "E4", "domain": "unknown_task", "n_human": 20, "mean_human": 70, "sd_human": 10, "n_ai": 20, "mean_ai": 75, "sd_ai": 10, "n_collab": 20, "mean_collab": 73, "sd_collab": 10},
+            ]
+        )
+        out = MOD_ES.compute_dual_baselines(df, mapping_dict={"software": "J", "healthcare": "Q", "finance": "K"})
+        self.assertEqual(list(out["nace_in_eurostat_scope"]), [True, False, False, False])
+
+    def test_screen_openalex_candidates_and_triage(self) -> None:
+        raw = pd.DataFrame(
+            [
+                {
+                    "title": "Human-AI collaboration in clinical diagnosis under time pressure",
+                    "abstract": "We compare human-only, AI-only, and human-AI conditions when AI makes errors.",
+                    "publication_year": 2025,
+                    "cited_by_count": 12,
+                    "is_retracted": False,
+                },
+                {
+                    "title": "Retracted study on creative writing",
+                    "abstract": "Human-alone vs AI-alone.",
+                    "publication_year": 2025,
+                    "cited_by_count": 100,
+                    "is_retracted": True,
+                },
+            ]
+        )
+        screened = MOD_SCREEN.screen_openalex_candidates(raw, nace_mapping={"clinical": "Q"})
+        self.assertEqual(len(screened), 1)
+        row = screened.iloc[0]
+        self.assertEqual(row["is_llm_era_2024_2026"], 1)
+        self.assertEqual(row["has_3_conditions_hint"], 1)
+        self.assertEqual(row["error_exposure_hint"], 1)
+        self.assertEqual(row["time_pressure_hint"], 1)
+        self.assertEqual(row["priority_score"], 5)
+        self.assertEqual(row["nace_code_hint"], "Q")
+        triage = MOD_SCREEN.summarize_triage(screened, input_total=len(raw))
+        self.assertEqual(int(triage.iloc[0]["high_priority_ge3"]), 1)
+
+    def test_convert_vaccaro_csv_schema(self) -> None:
+        raw_vac = pd.DataFrame(
+            [
+                {
+                    "paper_id": "P10",
+                    "experiment_id": "EXP1",
+                    "pub_year": 2022,
+                    "task_type": "decision",
+                    "task_domain": "software debugging",
+                    "ai_type": "Deep Learning",
+                    "human_n": 40,
+                    "human_mean": 0.65,
+                    "human_sd": 0.15,
+                    "ai_n": 40,
+                    "ai_mean": 0.72,
+                    "ai_sd": 0.12,
+                    "human_ai_n": 40,
+                    "human_ai_mean": 0.69,
+                    "human_ai_sd": 0.14,
+                }
+            ]
+        )
+        converted = MOD_SCREEN.convert_vaccaro_csv(raw_vac, nace_mapping={"software": "J"})
+        self.assertEqual(len(converted), 1)
+        self.assertEqual(converted.loc[0, "study_id"], "P10")
+        self.assertEqual(converted.loc[0, "nace_code"], "J")
+        self.assertEqual(converted.loc[0, "model_generation"], "traditional_ml")
+        self.assertEqual(converted.loc[0, "source_cohort"], "vaccaro_2024")
+        for col in ["n_human", "mean_human", "sd_human", "n_ai", "mean_ai", "sd_ai", "n_collab", "mean_collab", "sd_collab"]:
+            self.assertIn(col, converted.columns)
 
 
 if __name__ == "__main__":

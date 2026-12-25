@@ -100,6 +100,15 @@ if (nrow(dat_nace) >= 3 && length(unique(dat_nace$study_id)) >= 2) {
     dat_nace, "g_synergy", "var_synergy", "Synergy_NACE_Assigned_Only"
   )
 }
+if ("nace_in_eurostat_scope" %in% names(dat)) {
+  in_scope_flag <- dat$nace_in_eurostat_scope %in% c(TRUE, "True", "TRUE", 1)
+  dat_scope <- dat[in_scope_flag, ]
+  if (nrow(dat_scope) >= 3 && length(unique(dat_scope$study_id)) >= 2) {
+    table1_rows[[length(table1_rows) + 1]] <- fit_baseline(
+      dat_scope, "g_synergy", "var_synergy", "Synergy_Eurostat_InScope_Only"
+    )
+  }
+}
 table1 <- do.call(rbind, table1_rows)
 write.csv(table1, file.path(out_dir, "table1_overall_effects.csv"), row.names = FALSE)
 
