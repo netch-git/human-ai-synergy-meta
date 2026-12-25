@@ -27,10 +27,19 @@ CREATIVE_RE = re.compile(
     r"\b(creat\w+|writing|write|essay|story|design|ideat\w+|brainstorm\w+|art|generat\w+\s+content|copywriting|music|image\s+generation)\b",
     flags=re.I,
 )
-HUMAN_ALONE_RE = re.compile(r"\b(human[\s-]only|human[\s-]alone|unaided\s+human|without\s+ai|control\s+condition)\b", flags=re.I)
-AI_ALONE_RE = re.compile(r"\b(ai[\s-]only|ai[\s-]alone|algorithm[\s-]only|model[\s-]only|standalone\s+ai|ai\s+alone)\b", flags=re.I)
+HUMAN_ALONE_RE = re.compile(
+    r"\b(human[\s-]only|human[\s-]alone|humans?\s+alone|solo\s+human|unaided|unassisted|without\s+(?:ai|llm|chatgpt|assistance)|control\s+condition)\b",
+    flags=re.I,
+)
+AI_ALONE_RE = re.compile(
+    r"\b(ai[\s-]only|ai[\s-]alone|algorithm[\s-]only|model[\s-]only|standalone\s+ai|(?:ai|llm|model|gpt[\s-]?[345]|chatgpt)\s+alone|either\s+alone|outperform\w*\s+(?:the\s+)?(?:ai|human))\b",
+    flags=re.I,
+)
 COLLAB_RE = re.compile(r"\b(human[\s-]ai|human[\s-]algorithm|ai[\s-]assisted|llm[\s-]assisted|collaborat\w+|teaming|with\s+ai)\b", flags=re.I)
-ERROR_RE = re.compile(r"\b(error\w*|mistake\w*|wrong|inaccurat\w*|err|errs|hallucinat\w*|false\s+positive|false\s+negative)\b", flags=re.I)
+ERROR_RE = re.compile(
+    r"\b(error\w*|mistake\w*|wrong|inaccurat\w*|incorrect|faulty|hallucinat\w*|fail(?:s|ed|ure)?|aversion|over[\s-]?reliance|automation\s+bias|mislead\w*)\b",
+    flags=re.I,
+)
 TIME_RE = re.compile(r"\b(time\s+pressure|time\s+limit\w*|time\s+constraint\w*|speed|deadline\w*|timed)\b", flags=re.I)
 LLM_RE = re.compile(r"\b(llm|large\s+language\s+model|gpt[\s-]?[345]|chatgpt|claude|gemini|generative\s+ai|genai)\b", flags=re.I)
 
@@ -280,13 +289,31 @@ def main(argv: List[str] | None = None) -> int:
 
         queue_path = args.output_dir / "data" / "processed" / "screening_queue.csv"
         triage_path = args.output_dir / "audited_outputs" / "tables" / "table_s0_screening_triage.csv"
+        top50_path = args.output_dir / "audited_outputs" / "tables" / "table_s0_top50_candidates.csv"
         queue_path.parent.mkdir(parents=True, exist_ok=True)
         triage_path.parent.mkdir(parents=True, exist_ok=True)
 
         screened.to_csv(queue_path, index=False)
         triage_summary.to_csv(triage_path, index=False)
+        top50_cols = [
+            "priority_score",
+            "publication_year",
+            "cited_by_count",
+            "is_llm_era_2024_2026",
+            "has_3_conditions_hint",
+            "task_type_hint",
+            "error_exposure_hint",
+            "time_pressure_hint",
+            "nace_code_hint",
+            "doi",
+            "venue",
+            "title",
+        ]
+        keep_cols = [c for c in top50_cols if c in screened.columns]
+        screened[keep_cols].head(50).to_csv(top50_path, index=False)
         print(f"Screened {len(screened)} non-retracted records -> {queue_path}")
         print(f"Saved triage summary -> {triage_path}")
+        print(f"Saved top-50 candidates -> {top50_path}")
 
     if args.import_vaccaro is not None:
         if not args.import_vaccaro.exists():

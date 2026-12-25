@@ -136,6 +136,7 @@ class TestPipeline(unittest.TestCase):
         cfg = yaml.safe_load((REPO_ROOT / "config/search_config.yaml").read_text(encoding="utf-8"))
         flt = MOD_OA.build_openalex_filter(cfg)
         self.assertIn("publication_year:2015-2026", flt)
+        self.assertIn("type:article|preprint", flt)
         self.assertIn("title_and_abstract.search:", flt)
         abs_text = MOD_OA.reconstruct_abstract({"Hello": [0], "world": [1], "AI": [2]})
         self.assertEqual(abs_text, "Hello world AI")
@@ -302,6 +303,31 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(converted.loc[0, "source_cohort"], "vaccaro_2024")
         for col in ["n_human", "mean_human", "sd_human", "n_ai", "mean_ai", "sd_ai", "n_collab", "mean_collab", "sd_collab"]:
             self.assertIn(col, converted.columns)
+
+    def test_screen_broadened_cues_and_top50_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            oa_csv = tmp_path / "openalex_candidates.csv"
+            pd.DataFrame(
+                [
+                    {
+                        "title": "Human-AI teaming and automation bias with GPT-4",
+                        "abstract": "We compared humans alone, GPT-4 alone, and AI-assisted teams on incorrect predictions.",
+                        "publication_year": 2025,
+                        "cited_by_count": 30,
+                        "is_retracted": False,
+                        "doi": "https://doi.org/10.0000/example",
+                        "venue": "Test Venue",
+                    }
+                ]
+            ).to_csv(oa_csv, index=False)
+            rc = MOD_SCREEN.main(["--screen-openalex", str(oa_csv), "--output-dir", str(tmp_path)])
+            self.assertEqual(rc, 0)
+            top50 = pd.read_csv(tmp_path / "audited_outputs/tables/table_s0_top50_candidates.csv")
+            self.assertEqual(len(top50), 1)
+            self.assertEqual(int(top50.loc[0, "has_3_conditions_hint"]), 1)
+            self.assertEqual(int(top50.loc[0, "error_exposure_hint"]), 1)
+            self.assertNotIn("abstract", top50.columns)
 
 
 if __name__ == "__main__":

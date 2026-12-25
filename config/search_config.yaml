@@ -9,7 +9,11 @@ literature_search:
   publication_year_min: 2015
   publication_year_max: 2026
   pilot_limit: 20
-  full_max_records: 2000
+  full_max_records: 500
+  openalex_work_types:
+    - "article"
+    - "preprint"
+  openalex_sort: "cited_by_count:desc"
   openalex_endpoint: "https://api.openalex.org/works"
   openalex_select:
     - "id"

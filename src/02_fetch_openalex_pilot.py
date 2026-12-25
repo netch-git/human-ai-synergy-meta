@@ -31,11 +31,17 @@ def build_openalex_filter(cfg: Dict[str, Any]) -> str:
     lit = cfg["literature_search"]
     yr_min = int(lit["publication_year_min"])
     yr_max = int(lit["publication_year_max"])
+    work_types = lit.get("openalex_work_types", ["article", "preprint"])
+    type_expr = "|".join(str(t).strip() for t in work_types if str(t).strip())
     inter_group = " OR ".join(f'"{t}"' for t in lit["query_terms"]["intervention"])
     phenom_group = " OR ".join(f'"{t}"' for t in lit["query_terms"]["outcome_phenomenon"])
     design_group = " OR ".join(f'"{t}"' for t in lit["query_terms"]["design"])
     query_expr = f"({inter_group}) AND ({phenom_group}) AND ({design_group})"
-    return f"publication_year:{yr_min}-{yr_max},title_and_abstract.search:{query_expr}"
+    parts = [f"publication_year:{yr_min}-{yr_max}"]
+    if type_expr:
+        parts.append(f"type:{type_expr}")
+    parts.append(f"title_and_abstract.search:{query_expr}")
+    return ",".join(parts)
 
 
 def reconstruct_abstract(inv_index: Dict[str, List[int]] | None) -> str:
@@ -82,6 +88,8 @@ def fetch_openalex(cfg: Dict[str, Any], mode: str = "pilot", timeout: int = 30) 
     total_available = 0
     cursor = "*"
 
+    sort_expr = str(lit.get("openalex_sort", "cited_by_count:desc") or "").strip()
+
     while len(rows) < max_records:
         params: Dict[str, Any] = {
             "filter": filter_expr,
@@ -89,6 +97,8 @@ def fetch_openalex(cfg: Dict[str, Any], mode: str = "pilot", timeout: int = 30) 
             "per-page": per_page,
             "cursor": cursor,
         }
+        if sort_expr:
+            params["sort"] = sort_expr
         if api_key:
             params["api_key"] = api_key
         resp = requests.get(endpoint, params=params, timeout=timeout)
