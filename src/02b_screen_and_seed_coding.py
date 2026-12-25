@@ -338,6 +338,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--download-vaccaro", action="store_true", help="Download Vaccaro/Berger combined_data.csv from OSF")
     parser.add_argument("--import-vaccaro", type=Path, default=None, help="Path to Vaccaro et al. (2024) CSV")
     parser.add_argument("--append-extension", type=Path, default=None, help="Optional 2024-2026 LLM extension CSV to append with deduplication")
+    parser.add_argument("--no-extension", action="store_true", help="Disable automatic appending of protocol/llm_extension_2024_2026.csv")
     parser.add_argument("--output", type=Path, default=None, help="Optional output CSV path for --import-vaccaro")
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
@@ -354,6 +355,12 @@ def main(argv: List[str] | None = None) -> int:
         print(f"Downloaded Vaccaro/Berger OSF CSV ({dl_dest.stat().st_size} bytes) -> {dl_dest}")
         if args.import_vaccaro is None:
             args.import_vaccaro = dl_dest
+
+    if args.import_vaccaro is not None and args.append_extension is None and not args.no_extension:
+        default_ext = REPO_ROOT / "protocol" / "llm_extension_2024_2026.csv"
+        if default_ext.exists():
+            args.append_extension = default_ext
+            print(f"Auto-appending 2024-2026 LLM extension -> {default_ext}")
 
     if args.screen_openalex is not None:
         if not args.screen_openalex.exists():
