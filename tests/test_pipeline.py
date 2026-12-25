@@ -329,6 +329,43 @@ class TestPipeline(unittest.TestCase):
             self.assertEqual(int(top50.loc[0, "error_exposure_hint"]), 1)
             self.assertNotIn("abstract", top50.columns)
 
+    def test_precomputed_osf_effect_sizes_passthrough(self) -> None:
+        raw = pd.DataFrame(
+            [
+                {
+                    "Paper_Name": "Lai_2020",
+                    "ES_ID": "1.1.1.1",
+                    "Year": 2020,
+                    "Task_Type": "Decide",
+                    "Task_Desc": "Detect deceptive hotel reviews",
+                    "AI_Type_Cleaned": "Shallow",
+                    "Participant_Expert": "No",
+                    "feedback_trial_binary": "yes",
+                    "N_Human": 80,
+                    "Avg_Perf_Human_Adj": 0.546,
+                    "Sd_Perf_Human": 0.3043,
+                    "Avg_Perf_AI_Adj": 0.863,
+                    "Sd_Perf_AI": 0.0,
+                    "N_HumanAI": 80,
+                    "Avg_Perf_HumanAI_Adj": 0.604,
+                    "Sd_Perf_HumanAI": 0.305,
+                    "Baseline": "AI",
+                    "es_s": -1.194163,
+                    "variance_s": 0.029456,
+                    "es_h": 0.189394,
+                    "variance_h": 0.025112,
+                }
+            ]
+        )
+        converted = MOD_SCREEN.convert_vaccaro_csv(raw, nace_mapping={"hotel": "I"})
+        self.assertEqual(converted.loc[0, "task_type"], "decision")
+        self.assertEqual(converted.loc[0, "expertise"], "non_expert")
+        self.assertEqual(converted.loc[0, "error_exposure"], "yes")
+        out = MOD_ES.compute_dual_baselines(converted, mapping_dict={"hotel": "I"})
+        self.assertAlmostEqual(float(out.loc[0, "g_synergy"]), -1.194163, places=5)
+        self.assertAlmostEqual(float(out.loc[0, "g_augmentation"]), 0.189394, places=5)
+        self.assertEqual(int(out.loc[0, "ai_superior"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

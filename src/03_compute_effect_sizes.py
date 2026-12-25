@@ -103,20 +103,44 @@ def compute_dual_baselines(
     nace_codes: List[str] = []
 
     for row in out.itertuples(index=False):
-        mh, sdh, nh = float(row.mean_human), float(row.sd_human), int(row.n_human)
-        ma, sda, na = float(row.mean_ai), float(row.sd_ai), int(row.n_ai)
-        mc, sdc, nc = float(row.mean_collab), float(row.sd_collab), int(row.n_collab)
+        pre_gs = getattr(row, "g_synergy_precomputed", None)
+        pre_vs = getattr(row, "var_synergy_precomputed", None)
+        pre_ga = getattr(row, "g_augmentation_precomputed", None)
+        pre_va = getattr(row, "var_augmentation_precomputed", None)
+        pre_sup = getattr(row, "ai_superior_precomputed", None)
 
-        if ma > mh:
-            ai_sup.append(1)
-            best_agent.append("AI")
-            gs, vs = hedges_g_and_var(mc, sdc, nc, ma, sda, na)
+        has_pre = (
+            pre_gs is not None and pre_vs is not None
+            and pre_ga is not None and pre_va is not None
+            and pd.notna(pre_gs) and pd.notna(pre_vs)
+            and pd.notna(pre_ga) and pd.notna(pre_va)
+            and str(pre_gs).strip() != "" and str(pre_vs).strip() != ""
+        )
+
+        if has_pre:
+            gs, vs = float(pre_gs), float(pre_vs)
+            ga, va = float(pre_ga), float(pre_va)
+            if pre_sup is not None and pd.notna(pre_sup) and str(pre_sup).strip() != "":
+                sup_flag = int(float(pre_sup))
+            else:
+                sup_flag = 1 if float(row.mean_ai) > float(row.mean_human) else 0
+            ai_sup.append(sup_flag)
+            best_agent.append("AI" if sup_flag == 1 else "Human")
         else:
-            ai_sup.append(0)
-            best_agent.append("Human")
-            gs, vs = hedges_g_and_var(mc, sdc, nc, mh, sdh, nh)
+            mh, sdh, nh = float(row.mean_human), float(row.sd_human), int(row.n_human)
+            ma, sda, na = float(row.mean_ai), float(row.sd_ai), int(row.n_ai)
+            mc, sdc, nc = float(row.mean_collab), float(row.sd_collab), int(row.n_collab)
 
-        ga, va = hedges_g_and_var(mc, sdc, nc, mh, sdh, nh)
+            if ma > mh:
+                ai_sup.append(1)
+                best_agent.append("AI")
+                gs, vs = hedges_g_and_var(mc, sdc, nc, ma, sda, na)
+            else:
+                ai_sup.append(0)
+                best_agent.append("Human")
+                gs, vs = hedges_g_and_var(mc, sdc, nc, mh, sdh, nh)
+
+            ga, va = hedges_g_and_var(mc, sdc, nc, mh, sdh, nh)
 
         g_syn.append(gs)
         v_syn.append(vs)

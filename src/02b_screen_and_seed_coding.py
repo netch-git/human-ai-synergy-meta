@@ -69,7 +69,14 @@ TEMPLATE_COLUMNS = [
     "coder2_recheck_include",
     "notes",
     "source_cohort",
+    "g_synergy_precomputed",
+    "var_synergy_precomputed",
+    "g_augmentation_precomputed",
+    "var_augmentation_precomputed",
+    "ai_superior_precomputed",
 ]
+
+VACCARO_OSF_URL = "https://osf.io/download/uqnmx/"
 
 
 def load_config(config_path: Path = DEFAULT_CONFIG) -> Dict[str, Any]:
@@ -197,28 +204,32 @@ def convert_vaccaro_csv(
     cols_lower = {c.strip().lower(): c for c in df.columns}
 
     aliases = {
-        "study_id": ["study_id", "paper_id", "study", "paper", "id"],
-        "effect_id": ["effect_id", "experiment_id", "es_id", "row_id"],
+        "study_id": ["paper_name", "study_id", "paper_id", "study", "paper", "id"],
+        "effect_id": ["es_id", "effect_id", "experiment_id", "row_id"],
         "doi": ["doi", "url"],
         "year": ["year", "pub_year", "publication_year"],
         "country_iso3": ["country_iso3", "country", "geo"],
         "task_type": ["task_type", "type_of_task", "task"],
-        "domain": ["domain", "task_domain", "data_type"],
+        "domain": ["task_desc", "domain", "task_domain", "data_type"],
         "nace_code": ["nace_code", "nace"],
-        "model_generation": ["model_generation", "ai_type", "model_type"],
-        "expertise": ["expertise", "participant_type", "expert"],
-        "error_exposure": ["error_exposure", "feedback"],
+        "model_generation": ["model_generation", "ai_type_cleaned", "ai_type", "model_type"],
+        "expertise": ["participant_expert", "expertise", "participant_type", "expert"],
+        "error_exposure": ["error_exposure", "feedback_trial_binary", "feedback_main", "feedback"],
         "time_pressure": ["time_pressure"],
         "n_human": ["n_human", "human_n", "n_h", "n_human_alone"],
-        "mean_human": ["mean_human", "human_mean", "m_h", "human_alone_mean"],
-        "sd_human": ["sd_human", "human_sd", "sd_h", "human_alone_sd"],
-        "n_ai": ["n_ai", "ai_n", "n_a", "n_ai_alone"],
-        "mean_ai": ["mean_ai", "ai_mean", "m_a", "ai_alone_mean"],
-        "sd_ai": ["sd_ai", "ai_sd", "sd_a", "ai_alone_sd"],
-        "n_collab": ["n_collab", "human_ai_n", "n_hai", "n_c", "collab_n"],
-        "mean_collab": ["mean_collab", "human_ai_mean", "m_hai", "m_c", "collab_mean"],
-        "sd_collab": ["sd_collab", "human_ai_sd", "sd_hai", "sd_c", "collab_sd"],
+        "mean_human": ["avg_perf_human_adj", "avg_perf_human", "mean_human", "human_mean", "m_h"],
+        "sd_human": ["sd_perf_human", "sd_human", "human_sd", "sd_h"],
+        "n_ai": ["n_ai", "ai_n", "n_a", "n_ai_alone", "n_human"],
+        "mean_ai": ["avg_perf_ai_adj", "avg_perf_ai", "mean_ai", "ai_mean", "m_a"],
+        "sd_ai": ["sd_perf_ai", "sd_ai", "ai_sd", "sd_a"],
+        "n_collab": ["n_humanai", "n_collab", "human_ai_n", "n_hai", "n_c", "collab_n"],
+        "mean_collab": ["avg_perf_humanai_adj", "avg_perf_humanai", "mean_collab", "human_ai_mean", "m_hai"],
+        "sd_collab": ["sd_perf_humanai", "sd_collab", "human_ai_sd", "sd_hai"],
         "notes": ["notes", "comments"],
+        "g_synergy_precomputed": ["es_s", "g_synergy"],
+        "var_synergy_precomputed": ["variance_s", "var_synergy"],
+        "g_augmentation_precomputed": ["es_h", "g_augmentation"],
+        "var_augmentation_precomputed": ["variance_h", "var_augmentation"],
     }
 
     out = pd.DataFrame(index=df.index)
@@ -233,6 +244,42 @@ def convert_vaccaro_csv(
         out["study_id"] = [f"VAC_{i+1:03d}" for i in range(len(out))]
     if (out["effect_id"].astype(str).str.strip() == "").all():
         out["effect_id"] = [f"VAC_E{i+1:03d}" for i in range(len(out))]
+
+    # Normalize task_type ("Decide" -> "decision", "Create" -> "creative")
+    norm_task: List[str] = []
+    for val in out["task_type"]:
+        s = str(val or "").strip().lower()
+        if "creat" in s:
+            norm_task.append("creative")
+        elif s and s != "nan":
+            norm_task.append("decision")
+        else:
+            norm_task.append("")
+    out["task_type"] = norm_task
+
+    # Normalize expertise ("Yes" -> "expert", "No" -> "non_expert")
+    norm_exp: List[str] = []
+    for val in out["expertise"]:
+        s = str(val or "").strip().lower()
+        if s in {"yes", "1", "true", "expert", "experts"}:
+            norm_exp.append("expert")
+        elif s in {"no", "0", "false", "non_expert", "crowdworkers", "students"}:
+            norm_exp.append("non_expert")
+        else:
+            norm_exp.append(s if s != "nan" else "")
+    out["expertise"] = norm_exp
+
+    # Normalize error_exposure / feedback cue
+    norm_err: List[str] = []
+    for val in out["error_exposure"]:
+        s = str(val or "").strip().lower()
+        if s in {"yes", "1", "true"}:
+            norm_err.append("yes")
+        elif s in {"no", "0", "false"}:
+            norm_err.append("no")
+        else:
+            norm_err.append("")
+    out["error_exposure"] = norm_err
 
     # Normalize model_generation (default to traditional_ml unless LLM-related)
     norm_gen: List[str] = []
@@ -257,10 +304,29 @@ def convert_vaccaro_csv(
             nace_vals.append(inferred)
     out["nace_code"] = nace_vals
 
+    # Preserve Baseline -> ai_superior_precomputed if available
+    baseline_col = _pick_col(cols_lower, ["baseline", "ai_superior"])
+    if baseline_col is not None:
+        out["ai_superior_precomputed"] = [
+            1 if str(v).strip().lower() in {"ai", "1", "true"} else 0 for v in df[baseline_col]
+        ]
+    else:
+        out["ai_superior_precomputed"] = ""
+
     out["coder1_include"] = 1
     out["coder2_recheck_include"] = ""
     out["source_cohort"] = "vaccaro_2024"
     return out[TEMPLATE_COLUMNS]
+
+
+def download_vaccaro_osf_csv(dest_path: Path, url: str = VACCARO_OSF_URL, timeout: int = 60) -> Path:
+    import requests
+
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    resp = requests.get(url, timeout=timeout)
+    resp.raise_for_status()
+    dest_path.write_bytes(resp.content)
+    return dest_path
 
 
 def main(argv: List[str] | None = None) -> int:
@@ -269,16 +335,24 @@ def main(argv: List[str] | None = None) -> int:
     )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--screen-openalex", type=Path, default=None, help="Path to openalex_candidates.csv")
+    parser.add_argument("--download-vaccaro", action="store_true", help="Download Vaccaro/Berger combined_data.csv from OSF")
     parser.add_argument("--import-vaccaro", type=Path, default=None, help="Path to Vaccaro et al. (2024) CSV")
     parser.add_argument("--output", type=Path, default=None, help="Optional output CSV path for --import-vaccaro")
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
 
-    if args.screen_openalex is None and args.import_vaccaro is None:
-        parser.error("Provide at least one of --screen-openalex or --import-vaccaro.")
+    if args.screen_openalex is None and args.import_vaccaro is None and not args.download_vaccaro:
+        parser.error("Provide at least one of --screen-openalex, --download-vaccaro, or --import-vaccaro.")
 
     cfg = load_config(args.config)
     nace_mapping = cfg.get("nace_domain_mapping", {})
+
+    if args.download_vaccaro:
+        dl_dest = args.output_dir / "data" / "raw" / "vaccaro_2024.csv"
+        download_vaccaro_osf_csv(dl_dest)
+        print(f"Downloaded Vaccaro/Berger OSF CSV ({dl_dest.stat().st_size} bytes) -> {dl_dest}")
+        if args.import_vaccaro is None:
+            args.import_vaccaro = dl_dest
 
     if args.screen_openalex is not None:
         if not args.screen_openalex.exists():
