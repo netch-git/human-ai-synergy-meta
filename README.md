@@ -6,7 +6,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/netch-git/human-ai-synergy-meta/blob/main/notebooks/00_run_full_pipeline_colab.ipynb)
 
-* **Origin Archive**: [`netch-git/paper-idea-archive`](https://github.com/netch-git/paper-idea-archive) (`007`)
+* **Origin Archive**: [`netch-git/paper-idea-archive`](https://github.com/netch-git/paper-idea-archive) (`008`)
 * **Base Constitution**: [`netch-git/paper-template`](https://github.com/netch-git/paper-template)
 * **Role Model**: [`netch-git/ai-rhetoric-vs-substance`](https://github.com/netch-git/ai-rhetoric-vs-substance) (`000`)
 

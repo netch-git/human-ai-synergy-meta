@@ -1,4 +1,4 @@
-"""Unit tests for the 007 human-ai-synergy-meta pipeline, audit, metadata CLI, and Colab notebook."""
+"""Unit tests for the 008 human-ai-synergy-meta pipeline, audit, metadata CLI, and Colab notebook."""
 
 from __future__ import annotations
 

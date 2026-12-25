@@ -1,6 +1,6 @@
 # 研究テーマ提案シート：人間とAIの協働はいつ「シナジー」から「過信・嫌悪の損失」へ転じるのか？
 
-* **ID**: `007`
+* **ID**: `008`
 * **作成日**: 2026年12月25日
 * **ステータス**: `spun-out`（個別リポジトリ移行完了・実行コード＆Colab格納済み）
 * **スピンアウト先リポジトリ**: [`netch-git/human-ai-synergy-meta`](https://github.com/netch-git/human-ai-synergy-meta)

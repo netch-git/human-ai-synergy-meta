@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-05_plot_figures.py — Render 300 DPI publication-ready figures for 007.
+05_plot_figures.py — Render 300 DPI publication-ready figures for 008.
 
 Outputs:
 - audited_outputs/figures/fig1_synergy_vs_augmentation.png
@@ -134,7 +134,7 @@ def plot_fig3_nace_vs_synergy(df: pd.DataFrame, out_path: Path, is_demo: bool = 
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Render 300 DPI figures for 007.")
+    parser = argparse.ArgumentParser(description="Render 300 DPI figures for 008.")
     parser.add_argument("--input", type=Path, default=REPO_ROOT / "data" / "processed" / "effect_sizes_merged.csv")
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "audited_outputs" / "figures")
     parser.add_argument("--demo", action="store_true", help="Render layout verification plots from deterministic demo data.")

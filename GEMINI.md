@@ -57,7 +57,7 @@
 
 ## 6. プロジェクト固有コンテキスト（新規リポジトリ作成時に以下を記入）
 - **Project Slug**: `2026_human_ai_synergy_meta`
-- **Origin Archive**: [`netch-git/paper-idea-archive`](https://github.com/netch-git/paper-idea-archive) (`ideas/007_human-ai-synergy-meta/proposal.md`)
+- **Origin Archive**: [`netch-git/paper-idea-archive`](https://github.com/netch-git/paper-idea-archive) (`ideas/008_human-ai-synergy-meta/proposal.md`)
 - **Target Journals**:
   1. *Organizational Behavior and Human Decision Processes* (Elsevier / Hybrid OA, 購読型0円)
   2. *Computers in Human Behavior* / *International Journal of Human-Computer Studies* (Elsevier / Hybrid OA, 購読型0円)
