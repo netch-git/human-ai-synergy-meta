@@ -337,12 +337,13 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--screen-openalex", type=Path, default=None, help="Path to openalex_candidates.csv")
     parser.add_argument("--download-vaccaro", action="store_true", help="Download Vaccaro/Berger combined_data.csv from OSF")
     parser.add_argument("--import-vaccaro", type=Path, default=None, help="Path to Vaccaro et al. (2024) CSV")
+    parser.add_argument("--append-extension", type=Path, default=None, help="Optional 2024-2026 LLM extension CSV to append with deduplication")
     parser.add_argument("--output", type=Path, default=None, help="Optional output CSV path for --import-vaccaro")
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
 
-    if args.screen_openalex is None and args.import_vaccaro is None and not args.download_vaccaro:
-        parser.error("Provide at least one of --screen-openalex, --download-vaccaro, or --import-vaccaro.")
+    if args.screen_openalex is None and args.import_vaccaro is None and not args.download_vaccaro and args.append_extension is None:
+        parser.error("Provide at least one of --screen-openalex, --download-vaccaro, --import-vaccaro, or --append-extension.")
 
     cfg = load_config(args.config)
     nace_mapping = cfg.get("nace_domain_mapping", {})
@@ -389,15 +390,33 @@ def main(argv: List[str] | None = None) -> int:
         print(f"Saved triage summary -> {triage_path}")
         print(f"Saved top-50 candidates -> {top50_path}")
 
-    if args.import_vaccaro is not None:
-        if not args.import_vaccaro.exists():
-            raise FileNotFoundError(f"Vaccaro CSV file not found: {args.import_vaccaro}")
-        raw_vac = pd.read_csv(args.import_vaccaro)
-        converted = convert_vaccaro_csv(raw_vac, nace_mapping=nace_mapping)
+    if args.import_vaccaro is not None or args.append_extension is not None:
+        vac_df: pd.DataFrame | None = None
+        ext_df: pd.DataFrame | None = None
+        if args.import_vaccaro is not None:
+            if not args.import_vaccaro.exists():
+                raise FileNotFoundError(f"Vaccaro CSV file not found: {args.import_vaccaro}")
+            raw_vac = pd.read_csv(args.import_vaccaro)
+            vac_df = convert_vaccaro_csv(raw_vac, nace_mapping=nace_mapping)
+        if args.append_extension is not None:
+            if not args.append_extension.exists():
+                raise FileNotFoundError(f"Extension CSV file not found: {args.append_extension}")
+            raw_ext = pd.read_csv(args.append_extension)
+            for col in TEMPLATE_COLUMNS:
+                if col not in raw_ext.columns:
+                    raw_ext[col] = ""
+            ext_df = raw_ext[TEMPLATE_COLUMNS].copy()
+            if "effect_id" in ext_df.columns:
+                ext_df = ext_df.drop_duplicates(subset=["effect_id"], keep="last")
+                if vac_df is not None and "effect_id" in vac_df.columns:
+                    ext_ids = set(ext_df["effect_id"].astype(str).str.strip())
+                    vac_df = vac_df[~vac_df["effect_id"].astype(str).str.strip().isin(ext_ids)]
+        parts: List[pd.DataFrame] = [d for d in (vac_df, ext_df) if d is not None]
+        combined = pd.concat(parts, ignore_index=True)
         out_path = args.output or (args.output_dir / "data" / "raw" / "coded_studies.csv")
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        converted.to_csv(out_path, index=False)
-        print(f"Imported {len(converted)} Vaccaro benchmark rows -> {out_path}")
+        combined.to_csv(out_path, index=False)
+        print(f"Saved {len(combined)} combined coded rows -> {out_path}")
 
     return 0
 

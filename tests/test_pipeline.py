@@ -382,6 +382,46 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(len(merged), 1)
         self.assertAlmostEqual(float(merged.loc[0, "ai_adoption_pct"]), 40.0)
 
+    def test_append_extension_combines_cohorts(self) -> None:
+        ext_path = REPO_ROOT / "protocol/llm_extension_2024_2026.csv"
+        self.assertTrue(ext_path.is_file())
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            vac_csv = tp / "vac.csv"
+            pd.DataFrame(
+                [
+                    {
+                        "Paper_Name": "Lai_2020",
+                        "ES_ID": "VAC_E1",
+                        "Year": 2020,
+                        "Task_Type": "Decide",
+                        "Task_Desc": "Detect deceptive hotel reviews",
+                        "N_Human": 80,
+                        "Avg_Perf_Human_Adj": 0.55,
+                        "Sd_Perf_Human": 0.30,
+                        "Avg_Perf_AI_Adj": 0.86,
+                        "Sd_Perf_AI": 0.0,
+                        "N_HumanAI": 80,
+                        "Avg_Perf_HumanAI_Adj": 0.60,
+                        "Sd_Perf_HumanAI": 0.30,
+                        "Baseline": "AI",
+                        "es_s": -1.1,
+                        "variance_s": 0.03,
+                        "es_h": 0.2,
+                        "variance_h": 0.025,
+                    }
+                ]
+            ).to_csv(vac_csv, index=False)
+            out_csv = tp / "coded_studies.csv"
+            rc = MOD_SCREEN.main(
+                ["--import-vaccaro", str(vac_csv), "--append-extension", str(ext_path), "--output", str(out_csv)]
+            )
+            self.assertEqual(rc, 0)
+            combined = pd.read_csv(out_csv)
+            self.assertEqual(len(combined), 5)
+            self.assertEqual(set(combined["model_generation"]), {"traditional_ml", "llm"})
+            self.assertEqual(int((combined["source_cohort"] == "llm_extension_2024_2026").sum()), 4)
+
 
 if __name__ == "__main__":
     unittest.main()
