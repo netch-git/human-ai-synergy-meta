@@ -366,6 +366,22 @@ class TestPipeline(unittest.TestCase):
         self.assertAlmostEqual(float(out.loc[0, "g_augmentation"]), 0.189394, places=5)
         self.assertEqual(int(out.loc[0, "ai_superior"]), 1)
 
+    def test_merge_eurostat_handles_nan_country_iso3(self) -> None:
+        studies = pd.DataFrame(
+            [
+                {"study_id": "S1", "country_iso3": float("nan"), "year": 2024, "nace_code": "J", "g_synergy": 0.1}
+            ]
+        )
+        euro = pd.DataFrame(
+            [
+                {"country_iso3": "DE", "year": 2024, "nace_code": "J", "unit": "PC_ENT", "ai_adoption_pct": 45.0},
+                {"country_iso3": "FR", "year": 2024, "nace_code": "J", "unit": "PC_ENT", "ai_adoption_pct": 35.0},
+            ]
+        )
+        merged = MOD_ES.merge_eurostat_panel(studies, euro)
+        self.assertEqual(len(merged), 1)
+        self.assertAlmostEqual(float(merged.loc[0, "ai_adoption_pct"]), 40.0)
+
 
 if __name__ == "__main__":
     unittest.main()

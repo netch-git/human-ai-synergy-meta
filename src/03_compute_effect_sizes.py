@@ -171,19 +171,35 @@ def merge_eurostat_panel(studies_df: pd.DataFrame, eurostat_df: pd.DataFrame) ->
         out["ai_adoption_pct"] = np.nan
         return out
 
+    studies = studies_df.copy()
+    for col in ("country_iso3", "nace_code"):
+        if col not in studies.columns:
+            studies[col] = ""
+        studies[col] = studies[col].astype("string").fillna("").astype(str).str.strip()
+        studies.loc[studies[col].str.lower() == "nan", col] = ""
+    studies["year"] = pd.to_numeric(studies.get("year"), errors="coerce").astype("Int64")
+
     euro = eurostat_df.copy()
     if "indic_is" in euro.columns:
         euro = euro[euro["indic_is"] == "E_AI_TANY"] if "E_AI_TANY" in set(euro["indic_is"]) else euro
+    if "unit" in euro.columns:
+        euro = euro[euro["unit"] == "PC_ENT"] if "PC_ENT" in set(euro["unit"]) else euro
     if "size_emp" in euro.columns:
         euro = euro[euro["size_emp"] == "GE10"] if "GE10" in set(euro["size_emp"]) else euro
+    for col in ("country_iso3", "nace_code"):
+        if col not in euro.columns:
+            euro[col] = ""
+        euro[col] = euro[col].astype("string").fillna("").astype(str).str.strip()
+    euro["year"] = pd.to_numeric(euro.get("year"), errors="coerce").astype("Int64")
 
     sector_year = (
-        euro.groupby(["nace_code", "year"], dropna=True)["ai_adoption_pct"]
+        euro[~euro["country_iso3"].isin({"EU27_2020", "EA"})]
+        .groupby(["nace_code", "year"], dropna=True)["ai_adoption_pct"]
         .mean()
         .reset_index()
         .rename(columns={"ai_adoption_pct": "eu_sector_ai_adoption_pct"})
     )
-    merged = studies_df.merge(
+    merged = studies.merge(
         euro[["country_iso3", "year", "nace_code", "ai_adoption_pct"]].drop_duplicates(
             subset=["country_iso3", "year", "nace_code"]
         ),
