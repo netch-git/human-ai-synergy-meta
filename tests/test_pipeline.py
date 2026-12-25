@@ -417,10 +417,12 @@ class TestPipeline(unittest.TestCase):
                 ["--import-vaccaro", str(vac_csv), "--append-extension", str(ext_path), "--output", str(out_csv)]
             )
             self.assertEqual(rc, 0)
+            ext_n = len(pd.read_csv(ext_path))
+            self.assertGreaterEqual(ext_n, 22)
             combined = pd.read_csv(out_csv)
-            self.assertEqual(len(combined), 5)
+            self.assertEqual(len(combined), 1 + ext_n)
             self.assertEqual(set(combined["model_generation"]), {"traditional_ml", "llm"})
-            self.assertEqual(int((combined["source_cohort"] == "llm_extension_2024_2026").sum()), 4)
+            self.assertEqual(int((combined["source_cohort"] == "llm_extension_2024_2026").sum()), ext_n)
 
 
 if __name__ == "__main__":
