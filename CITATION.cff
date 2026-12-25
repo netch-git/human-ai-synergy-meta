@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it using the metadata below."
+title: "When Does Human–AI Collaboration Yield Synergy Versus Loss? A Multilevel Meta-Analysis Separating Task Type, Error Exposure, and Expertise, Integrated with European Enterprise AI Adoption Data"
+type: software
+authors:
+  - family-names: Yamane
+    given-names: Koichi
+    orcid: "https://orcid.org/0009-0007-8227-5727"
+    affiliation: "Independent Researcher, Japan"
+year: 2026
+license: MIT
+repository-code: "https://github.com/netch-git/human-ai-synergy-meta"

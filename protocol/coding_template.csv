@@ -1,0 +1,1 @@
+study_id,effect_id,doi,year,country_iso3,task_type,domain,nace_code,model_generation,expertise,error_exposure,time_pressure,n_human,mean_human,sd_human,n_ai,mean_ai,sd_ai,n_collab,mean_collab,sd_collab,coder1_include,coder2_recheck_include,notes

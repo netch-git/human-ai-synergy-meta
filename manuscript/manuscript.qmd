@@ -1,0 +1,44 @@
+---
+title: "When Does Human–AI Collaboration Yield Synergy Versus Loss? A Multilevel Meta-Analysis Separating Task Type, Error Exposure, and Expertise, Integrated with European Enterprise AI Adoption Data"
+subtitle: "Preprint Draft"
+author:
+  - name: "Author Name (Anonymized for Peer Review)"
+    affiliation: "Affiliation"
+date: "2026"
+bibliography: references.bib
+abstract: |
+  This study synthesizes experimental evidence on human–AI collaboration across decision-making and creative tasks from 2015 through 2026, separating synergy (human–AI versus the best standalone agent) from augmentation (human–AI versus humans alone) using a three-level random-effects meta-analysis with cluster-robust variance estimation. Extending prior synthesis benchmarks into the large language model era, we test whether task type, model generation, expertise, error exposure, and time pressure explain shifts between automation bias and algorithm aversion. To evaluate real-world relevance, we map experimental task domains onto NACE Rev. 2 sectors and integrate European enterprise AI adoption statistics from Eurostat isoc_eb_ain2 alongside policy context from the OECD.AI Policy Observatory. All numerical results will be populated strictly from audited outputs after primary coding is complete.
+format:
+  docx:
+    number-sections: true
+  pdf:
+    documentclass: article
+    keep-tex: true
+    number-sections: true
+---
+
+# Introduction
+
+Prior research distinguishes between algorithm aversion after observed errors [@dietvorst2015algorithm] and algorithm appreciation among non-expert decision makers [@logg2019algorithm]. A recent meta-analysis demonstrated that human–AI combinations underperform the better standalone agent on average while exhibiting distinct task-level patterns [@vaccaro2024combinations]. This manuscript extends that dual-baseline framework into the large language model era and links experimental task domains to enterprise adoption patterns reported in Eurostat `isoc_eb_ain2`.
+
+## Research Questions
+
+- **RQ1**: How does human–AI collaboration performance relative to the best standalone agent vary across task types (decision-making versus creative) and AI performance superiority?
+- **RQ2**: To what extent do expertise, error exposure, time pressure, and model generation explain heterogeneity between over-reliance and algorithm aversion?
+- **RQ3**: How do NACE Rev. 2 enterprise AI adoption rates align with task domains showing synergy versus loss?
+
+# Data and Methods
+
+Literature retrieval follows PRISMA 2020 using structured OpenAlex API filters configured in `config/search_config.yaml`. Dual-baseline Hedges' *g* effect sizes are computed by `src/03_compute_effect_sizes.py`, with intra-rater reliability audited via Cohen's kappa. Three-level REML meta-analyses with CR2 cluster-robust standard errors are estimated in `src/04_meta_analysis.R`. Macro enterprise AI adoption data are retrieved from Eurostat `isoc_eb_ain2` via `src/01_fetch_eurostat_oecd.py`.
+
+# Results
+
+Results will be populated strictly from audited tables in `audited_outputs/tables/` (`table1_overall_effects.csv`, `table2_moderator_metareg.csv`, `table3_publication_bias.csv`, `table_s1_eurostat_ai_adoption.csv`, `table_s2_coding_reliability.csv`) and figures in `audited_outputs/figures/` (`fig1_synergy_vs_augmentation.png`, `fig2_contour_funnel.png`, `fig3_nace_ai_adoption_vs_synergy.png`).
+
+# Discussion
+
+Interpret the empirical divergence between synergy and augmentation, task-level moderators, and the alignment between experimental evidence and real-world enterprise AI adoption rates.
+
+# Conclusion
+
+Summarize methodological contributions, practical guidance for human-led versus AI-led task allocation, and limitations of free-access database coverage.

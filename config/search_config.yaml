@@ -1,0 +1,164 @@
+project:
+  slug: "2026_human_ai_synergy_meta"
+  title_en: "When Does Human–AI Collaboration Yield Synergy Versus Loss? A Multilevel Meta-Analysis Separating Task Type, Error Exposure, and Expertise, Integrated with European Enterprise AI Adoption Data"
+  title_ja: "人間とAIの協働はいつ「シナジー」から「過信・嫌悪の損失」へ転じるのか？―意思決定・創作・誤り露出を分離した多層メタ分析と欧州企業AI導入パネルの統合検証"
+  mode: "pilot"  # "pilot" or "full"
+  random_seed: 42
+
+literature_search:
+  publication_year_min: 2015
+  publication_year_max: 2026
+  pilot_limit: 20
+  full_max_records: 2000
+  openalex_endpoint: "https://api.openalex.org/works"
+  openalex_select:
+    - "id"
+    - "doi"
+    - "title"
+    - "publication_year"
+    - "cited_by_count"
+    - "is_retracted"
+    - "primary_location"
+    - "authorships"
+    - "abstract_inverted_index"
+  retraction_filter: false
+  databases:
+    - "OpenAlex API (filter + select)"
+    - "Semantic Scholar"
+    - "PubMed / PMC"
+    - "Crossref"
+    - "arXiv"
+    - "PsyArXiv"
+    - "J-STAGE"
+  query_terms:
+    intervention:
+      - "human-AI"
+      - "human-algorithm"
+      - "LLM-assisted"
+      - "AI-assisted"
+    outcome_phenomenon:
+      - "synergy"
+      - "collaboration"
+      - "teaming"
+      - "automation bias"
+      - "algorithm aversion"
+      - "algorithm appreciation"
+    design:
+      - "experiment"
+      - "RCT"
+      - "randomized"
+      - "decision making"
+      - "diagnostic"
+
+picos:
+  population: "Human participants (experts and non-experts) performing objective tasks"
+  intervention_exposure: "Human+AI collaboration compared against both Human-only and AI-only baselines (dual-baseline design)"
+  outcome: "Objective task performance convertible to Hedges' g (Synergy: Human+AI vs. max(Human, AI); Augmentation: Human+AI vs. Human-only)"
+  study_design: "Experiments, RCTs, and quasi-experiments (2015-2026) reporting M, SD, N (or convertible t/F/accuracy differences)"
+  intra_rater_min_kappa: 0.80
+
+macro_open_data:
+  merge_key:
+    - "country_iso3"
+    - "year"
+    - "nace_code"
+  fallback_year_lag: 0
+  sources:
+    eurostat_isoc_eb_ain2:
+      dataset_code: "isoc_eb_ain2"
+      api_endpoint: "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/isoc_eb_ain2"
+      browser_url: "https://ec.europa.eu/eurostat/databrowser/view/isoc_eb_ain2/"
+      coverage: "2021-2025 (updated Dec 2026)"
+      default_indicator: "E_AI_TANY"
+      default_size_emp: "GE10"
+      pilot_geos: ["EU27_2020", "DE", "FR", "NL", "SE"]
+    oecd_ai_observatory:
+      url: "https://oecd.ai/en/"
+      description: "National AI policy initiatives (>900) and live AI indicators"
+
+nace_domain_mapping:
+  healthcare: "Q"
+  medical: "Q"
+  clinical: "Q"
+  radiology: "Q"
+  diagnosis: "Q"
+  finance: "K"
+  banking: "K"
+  credit: "K"
+  investment: "K"
+  accounting: "M"
+  legal: "M"
+  law: "M"
+  consulting: "M"
+  audit: "M"
+  software: "J"
+  programming: "J"
+  coding: "J"
+  it: "J"
+  cybersecurity: "J"
+  journalism: "J"
+  media: "J"
+  publishing: "J"
+  manufacturing: "C"
+  industrial: "C"
+  retail: "G"
+  ecommerce: "G"
+  marketing: "M"
+  advertising: "M"
+  creative: "R"
+  design: "R"
+  art: "R"
+  writing: "J"
+  education: "P"
+  transport: "H"
+  logistics: "H"
+  public_admin: "O"
+  government: "O"
+
+analysis:
+  r_packages: ["metafor", "clubSandwich", "jsonlite"]
+  primary_effect_size: "hedges_g"
+  baselines: ["synergy", "augmentation"]
+  meta_model: "three_level_reml_with_cr2_rve"
+  moderators:
+    - "task_type"
+    - "model_generation"
+    - "expertise"
+    - "error_exposure"
+    - "time_pressure"
+    - "ai_superior"
+  sensitivity_checks:
+    - "multilevel_egger"
+    - "exclude_unassigned_nace"
+    - "contour_enhanced_funnel"
+    - "selection_model"
+
+manuscript_audit:
+  abstract_min_words: 100
+  abstract_max_words: 250
+  banned_phrases:
+    - "moreover"
+    - "furthermore"
+    - "additionally"
+    - "tapestry"
+    - "nuanced"
+    - "multifaceted"
+    - "delve"
+    - "underscore"
+    - "foster"
+    - "landscape"
+    - "interplay"
+    - "imperative"
+    - "illuminating"
+    - "pivotal"
+    - "game-changer"
+    - "revolutionary"
+    - "yet little is known"
+    - "in this sense"
+  placeholder_patterns:
+    - "\\bTODO\\b"
+    - "\\bTBD\\b"
+    - "\\bXXX\\b"
+    - "\\{\\{[A-Z0-9_]+\\}\\}"
+    - "replace-with-personal-email"
+    - "example\\.com"
