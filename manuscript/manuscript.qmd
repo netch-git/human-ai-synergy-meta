@@ -163,3 +163,24 @@ Four limitations bound these findings. First, literature search relied strictly 
 # Conclusion
 
 Across 392 effect sizes from 81 experimental studies (2015-2026), human-AI collaboration is stronger than unaided humans ($g = 0.5912$) yet weaker than the best standalone agent ($g = -0.2289$). That synergy loss persists in 2024-2026 LLM experiments and is driven primarily by standalone AI superiority rather than participant expertise, error exposure, or time pressure alone. Pairing these estimates with Eurostat enterprise AI adoption data shows that Europe's fastest-adopting sectors are deploying AI into decision-heavy domains where uniform human oversight risks performance loss. Consistent synergy requires calibrated, task-specific delegation grounded in three-arm evaluation.
+
+# Declarations
+
+## Funding
+
+This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+## Competing Interests
+
+The author declares no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+## Data and Code Availability
+
+All analysis scripts (`src/01_fetch_eurostat_oecd.py` through `src/06_audit_manuscript.py`), configuration files (`config/search_config.yaml`), the verified 2024-2026 LLM extension table (`protocol/llm_extension_2024_2026.csv`), and all audited summary tables and figures (`audited_outputs/`) are publicly reproducible from the project repository. Third-party benchmark data from @vaccaro2024combinations are retrieved directly from their public Open Science Framework archive, and European enterprise AI adoption statistics are retrieved directly from the public Eurostat `isoc_eb_ain2` API.
+
+## Declaration of Generative AI and AI-Assisted Technologies in the Writing Process
+
+During the preparation of this work, the author used generative AI tools to assist with software scripting, automated style auditing, and language editing. After using these tools, the author reviewed and edited all content, verified every numerical value against audited pipeline outputs and primary source tables, and takes full responsibility for the content of the published article.
+
+# References
+
