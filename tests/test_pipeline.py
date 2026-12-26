@@ -178,6 +178,27 @@ class TestPipeline(unittest.TestCase):
         errors, _ = MOD_AUDIT.evaluate_failures(report, allow_placeholders=False)
         self.assertGreaterEqual(len(errors), 3)
 
+    def test_manuscript_audit_v3_rules_title_voice_and_lexicons(self) -> None:
+        cfg = yaml.safe_load((REPO_ROOT / "config/search_config.yaml").read_text(encoding="utf-8"))
+        bad_text = (
+            "---\n"
+            'title: "Human-AI Synergy: A Meta-Analysis"\n'
+            "abstract: |\n"
+            "  We conduct a meticulous analysis with crucial findings.\n"
+            "---\n\n"
+            "# Body\n\nMeanwhile our study bridges the gap and offers managerial implications.\n"
+        )
+        report = MOD_AUDIT.audit_text(bad_text, cfg)
+        self.assertTrue(report["has_two_part_title"])
+        self.assertEqual(report["we_our_hits"], 2)
+        self.assertIn("meticulous", report["focal_ai_hits"])
+        self.assertIn("crucial", report["focal_ai_hits"])
+        self.assertIn("bridges_the_gap", report["cliche_implication_hits"])
+        self.assertIn("managerial_implications", report["cliche_implication_hits"])
+        self.assertIn("meanwhile", report["banned_hits"])
+        errors, _ = MOD_AUDIT.evaluate_failures(report, allow_placeholders=False)
+        self.assertGreaterEqual(len(errors), 5)
+
     def test_apply_submission_metadata_round_trip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

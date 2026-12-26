@@ -204,8 +204,11 @@ analysis:
     - "selection_model"
 
 manuscript_audit:
-  abstract_min_words: 100
+  abstract_min_words: 150
   abstract_max_words: 250
+  single_author_voice: true
+  forbid_two_part_title: true
+  two_part_title_pattern: '[:\u2014\u2013]|\s-\s'
   banned_phrases:
     - "moreover"
     - "furthermore"
@@ -224,7 +227,32 @@ manuscript_audit:
     - "game-changer"
     - "revolutionary"
     - "yet little is known"
+    - "at the same time"
+    - "meanwhile"
     - "in this sense"
+    - "practical lesson is straightforward"
+  focal_ai_markers:
+    delve: '\bdelv(?:e|es|ed|ing)\b'
+    underscore: '\bunderscor(?:e|es|ed|ing)\b'
+    meticulous: '\bmeticulous(?:ly)?\b'
+    intricate: '\bintricat(?:e|ely)\b|\bintricac(?:y|ies)\b'
+    pivotal: '\bpivotal(?:ly)?\b'
+    tapestry: '\btapestr(?:y|ies)\b'
+    realm: '\brealms?\b'
+    testament: '\btestaments?\b'
+    showcase: '\bshowcas(?:e|es|ed|ing)\b'
+    commendable: '\bcommendabl(?:e|y)?\b'
+    crucial: '\bcrucial(?:ly)?\b'
+    boast: '\bboast(?:s|ed|ing)?\b'
+  cliche_implication_markers:
+    theoretical_and_practical_implications: '\btheoretical\s+and\s+practical\s+implications?\b'
+    managerial_implications: '\bmanagerial\s+implications?\b'
+    practical_implications: '\bpractical\s+implications?\b'
+    bridges_the_gap: '\bbridg(?:e|es|ed|ing)\s+(?:the|this)\s+(?:research\s+|literature\s+|knowledge\s+)?gap\b'
+    sheds_new_light_on: '\bshed(?:s|ding)?\s+(?:new\s+|fresh\s+)?light\s+on\b'
+    valuable_insights: '\bvaluable\s+insights?\b'
+    actionable_insights: '\bactionable\s+insights?\b'
+    pave_the_way: '\bpav(?:e|es|ed|ing)\s+the\s+way\b'
   placeholder_patterns:
     - "\\bTODO\\b"
     - "\\bTBD\\b"

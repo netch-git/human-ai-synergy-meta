@@ -1,5 +1,5 @@
 ---
-title: "When Does Human–AI Collaboration Yield Synergy Versus Loss? A Multilevel Meta-Analysis Separating Task Type, Error Exposure, and Expertise, Integrated with European Enterprise AI Adoption Data"
+title: "Human-AI Collaboration Synergy Versus Loss Across Task Types and European Enterprise AI Adoption"
 subtitle: "Preprint Draft"
 author:
   - name: "Author Name (Anonymized for Peer Review)"
@@ -7,7 +7,7 @@ author:
 date: "2026"
 bibliography: references.bib
 abstract: |
-  This study synthesizes experimental evidence on human–AI collaboration across decision-making and creative tasks from 2015 through 2026, separating synergy (human–AI versus the best standalone agent) from augmentation (human–AI versus humans alone) using a three-level random-effects meta-analysis with cluster-robust variance estimation. Extending prior synthesis benchmarks into the large language model era, we test whether task type, model generation, expertise, error exposure, and time pressure explain shifts between automation bias and algorithm aversion. To evaluate real-world relevance, we map experimental task domains onto NACE Rev. 2 sectors and integrate European enterprise AI adoption statistics from Eurostat isoc_eb_ain2 alongside policy context from the OECD.AI Policy Observatory. All numerical results will be populated strictly from audited outputs after primary coding is complete.
+  Whether combining humans with artificial intelligence outperforms the stronger standalone agent remains contested as large language models (LLMs) enter organizational workflows. This meta-analysis synthesizes 392 effect sizes from 81 experimental studies published between 2015 and 2026, combining the Vaccaro et al. (2024) benchmark (74 studies, 370 effect sizes) with 7 verified LLM-era experiments (22 effect sizes). Three-level restricted maximum likelihood models with CR2 cluster-robust variance estimation separate synergy (human-AI versus best standalone agent) from augmentation (human-AI versus humans alone). Across all 392 effect sizes, human-AI teams improve over unaided humans (augmentation g = 0.5912, SE = 0.0619, p < 0.0001) but fall below the best standalone agent (synergy g = -0.2289, SE = 0.0843, p = 0.0082; I^2 = 97.45%). Standalone AI superiority is the strongest moderator: teams reach positive synergy when humans match or exceed AI (g = 0.3215, p = 0.0055), whereas performance drops when AI outperforms humans (slope = -0.8374, p < 0.0001). Decision tasks show lower synergy than creative tasks (difference = -0.4329, p = 0.0289), and LLM-era experiments are no better than traditional machine learning (p = 0.9737). Eurostat isoc_eb_ain2 data (2021-2025) show that high-adoption European sectors (NACE J: 62.52%; M: 40.43% in 2025) still show negative average experimental synergy.
 format:
   docx:
     number-sections: true
@@ -19,26 +19,147 @@ format:
 
 # Introduction
 
-Prior research distinguishes between algorithm aversion after observed errors [@dietvorst2015algorithm] and algorithm appreciation among non-expert decision makers [@logg2019algorithm]. A recent meta-analysis demonstrated that human–AI combinations underperform the better standalone agent on average while exhibiting distinct task-level patterns [@vaccaro2024combinations]. This manuscript extends that dual-baseline framework into the large language model era and links experimental task domains to enterprise adoption patterns reported in Eurostat `isoc_eb_ain2`.
+Organizations deploy artificial intelligence (AI) systems as decision aids and co-creation tools, yet experimental studies report conflicting outcomes. Early judgment experiments documented algorithm aversion, showing that decision makers abandon statistical models after observing errors even when those models remain more accurate than unaided judgment [@dietvorst2015algorithm]. Later experiments documented algorithm appreciation, showing that lay participants weight algorithmic advice more heavily than identical advice from human peers [@logg2019algorithm].
 
-## Research Questions
+Much of this disagreement stems from mixing two separate baselines. *Augmentation* asks whether a human-AI team beats an unaided human. *Synergy* is whether the team beats the stronger standalone agent, whether human or AI. In a meta-analysis of pre-2024 experiments, @vaccaro2024combinations reported that human-AI teams improve on human-only performance on average yet underperform the better standalone agent, with contrasting effects in decision-making and content-creation tasks.
 
-- **RQ1**: How does human–AI collaboration performance relative to the best standalone agent vary across task types (decision-making versus creative) and AI performance superiority?
-- **RQ2**: To what extent do expertise, error exposure, time pressure, and model generation explain heterogeneity between over-reliance and algorithm aversion?
-- **RQ3**: How do NACE Rev. 2 enterprise AI adoption rates align with task domains showing synergy versus loss?
+Two empirical questions are still open. First, general-purpose large language models (LLMs) diffused widely between 2024 and 2026 across clinical reasoning, software reproducibility, tutoring evaluation, and product design [@goh2024diagnostic; @goh2025management; @gorenshtein2025emg; @brodeur2026aiassisted; @chen2026paradox; @vo2025designs; @xu2026complementarity]. It is not yet clear whether conversational or multi-agent LLMs eliminate the synergy deficit observed under traditional machine learning (ML). Second, laboratory findings are seldom compared against sector-level enterprise adoption data, leaving open whether fast-adopting industries are domains with positive synergy or domains prone to loss.
+
+## Research Questions and Hypotheses
+
+Three research questions guide this study:
+
+- **RQ1 (Synergy versus loss divergence)**: How does human-AI performance relative to the best standalone agent differ across task types (decision-making versus creative) and standalone AI superiority (AI > human versus human >= AI)?
+- **RQ2 (Moderators of over-reliance and aversion)**: How strongly do model generation (LLM versus traditional ML), participant expertise, error exposure, and time pressure explain heterogeneity in synergy effect sizes?
+- **RQ3 (Alignment with enterprise AI adoption)**: How do European enterprise AI adoption rates by NACE Rev. 2 sector (Eurostat `isoc_eb_ain2`, 2021-2025) align with experimental domains that show synergy versus loss?
+
+Three hypotheses follow from this literature:
+
+- **H1**: On decision-making tasks and whenever standalone AI outperforms humans, human-AI collaboration produces larger negative synergy relative to the best standalone agent.
+- **H2**: Creative and generative tasks achieve higher synergy than decision-making tasks and lean toward positive values.
+- **H3**: Participant expertise, explicit error exposure, and time pressure shift synergy outcomes between over-reliance and algorithm aversion.
 
 # Data and Methods
 
-Literature retrieval follows PRISMA 2020 using structured OpenAlex API filters configured in `config/search_config.yaml`. Dual-baseline Hedges' *g* effect sizes are computed by `src/03_compute_effect_sizes.py`, with intra-rater reliability audited via Cohen's kappa. Three-level REML meta-analyses with CR2 cluster-robust standard errors are estimated in `src/04_meta_analysis.R`. Macro enterprise AI adoption data are retrieved from Eurostat `isoc_eb_ain2` via `src/01_fetch_eurostat_oecd.py`.
+## Literature Identification and Cohort Integration
+
+This review follows PRISMA 2020 guidelines and integrates two reproducible evidence sources:
+
+1. **Pre-2024 Benchmark Cohort**: The open dataset of @vaccaro2024combinations (74 experimental studies, 370 effect sizes) was downloaded from its public Open Science Framework archive via `src/02b_screen_and_seed_coding.py`. Precomputed dual-baseline Hedges' *g* values and sampling variances (`es_s`, `variance_s`, `es_h`, `variance_h`) are preserved directly.
+2. **2024-2026 LLM Extension Cohort**: OpenAlex was queried with structured `filter=` and `select=` parameters defined in `config/search_config.yaml` (publication years 2015-2026, articles and preprints, non-retracted). The query returned 4,240 hits; the top 500 records by citation count underwent rule-based PRISMA triage (`audited_outputs/tables/prisma_identification_counts.csv`, `table_s0_screening_triage.csv`). Full-text verification required three objective performance arms (human-only, AI-only, and human-AI collaboration) with extractable means, standard deviations, and sample sizes. Seven LLM-era studies met all inclusion rules and yielded 22 effect sizes: @brodeur2026aiassisted ($k = 4$), @goh2024diagnostic ($k = 1$, converted from reported medians and interquartile ranges using @wan2014estimating), @goh2025management ($k = 2$, verified against published Figshare source data), @gorenshtein2025emg ($k = 3$), @chen2026paradox ($k = 4$), @vo2025designs ($k = 6$), and @xu2026complementarity ($k = 2$). Records with editorial expressions of concern or asymmetric model comparisons across arms were excluded during full-text screening.
+
+The combined analytic sample is 392 effect sizes nested inside 81 unique studies (`audited_outputs/tables/table_s2_coding_reliability.csv`). Intra-rater recheck coding on all 22 newly extracted LLM-era effect sizes reached full agreement (Cohen's $\kappa = 1.00$).
+
+## Effect Size Computation and Coding
+
+For the newly extracted LLM-era experiments (`src/03_compute_effect_sizes.py`), small-sample bias-corrected Hedges' *g* and sampling variance were calculated separately for each baseline:
+
+- **Synergy ($g_{\text{synergy}}$)**: Human-AI collaboration minus $\max(\text{Human-only}, \text{AI-only})$. Positive values indicate gains above both standalone agents; negative values indicate collaboration loss.
+- **Augmentation ($g_{\text{augmentation}}$)**: Human-AI collaboration minus Human-only. Positive values indicate gains over unaided human performance regardless of whether the team beats standalone AI.
+
+Six moderators are coded: `task_type` (`decision`: $k = 352$, 72 studies; `creative`: $k = 40$, 9 studies), `model_generation` (`traditional_ml`: $k = 370$, 74 studies; `llm`: $k = 22$, 7 studies), `expertise` (`expert`: $k = 119$, 34 studies; `non_expert`: $k = 273$, 50 studies), `error_exposure` (`yes`: $k = 117$; `no`: $k = 130$; recorded for $k = 247$ effect sizes across 46 studies), `time_pressure` (`yes`: $k = 7$, 3 studies; `no`: $k = 15$, 4 studies; recorded for the $k = 22$ LLM-era cohort), and `ai_superior` (`1` when standalone AI beat humans: $k = 259$, 66 studies; `0` otherwise: $k = 133$, 42 studies).
+
+## Three-Level Meta-Analysis and Publication Bias Checks
+
+Primary studies often report several conditions or task metrics, so effect sizes from the same study are statistically dependent. Three-level random-effects models were fitted using restricted maximum likelihood (REML) in R (`metafor::rma.mv`, `src/04_meta_analysis.R`), with effect sizes (Level 2) nested in studies (Level 3). All fixed-effect inference relies on small-sample adjusted CR2 cluster-robust variance estimation (`clubSandwich::coef_test`) with Satterthwaite degrees of freedom. Heterogeneity is reported via Cochran's $Q$, level-specific variance components ($\tau^2_{\text{L3}}$, $\tau^2_{\text{L2}}$), level-specific $I^2$, and 95% prediction intervals. Small-study asymmetry is assessed through multilevel Egger regressions of effect sizes on their standard errors with CR2 standard errors, alongside contour-enhanced funnel plots generated in `src/05_plot_figures.py`.
+
+## NACE Rev. 2 Mapping and Eurostat Enterprise AI Panel
+
+Experimental task domains map to NACE Rev. 2 economic activity sections using explicit keyword rules in `config/search_config.yaml`. Generic laboratory tasks without an industry counterpart are labeled `UNASSIGNED` ($k = 144$). Among the 248 NACE-assigned effect sizes (59 studies), 118 effect sizes (23 studies) fall inside the Eurostat `isoc_eb_ain2` survey frame (sections C-N excluding financial sector K). The remaining 130 belong to public, clinical, educational, financial, or arts domains outside that frame: Healthcare (Q, $k = 86$, 26 studies), Public Administration (O, $k = 29$, 7 studies), Education (P, $k = 8$, 2 studies), Arts and Recreation (R, $k = 6$, 1 study), and Finance (K, $k = 1$, 1 study).
+
+Enterprise AI adoption data were retrieved from Eurostat `isoc_eb_ain2` (`src/01_fetch_eurostat_oecd.py`) for enterprises with 10 or more employees using any AI technology (indicator `E_AI_TANY`, unit `PC_ENT`, size class `GE10`, 2021-2025). The fetched panel contains 5,806 country-sector-year observations, with `EU27_2020` and `EA` aggregates separated from individual country means (`audited_outputs/tables/table_s1_eurostat_ai_adoption.csv`). Sensitivity rows in Table 1 re-estimate synergy on NACE-assigned studies and on Eurostat in-scope studies alone.
 
 # Results
 
-Results will be populated strictly from audited tables in `audited_outputs/tables/` (`table1_overall_effects.csv`, `table2_moderator_metareg.csv`, `table3_publication_bias.csv`, `table_s1_eurostat_ai_adoption.csv`, `table_s2_coding_reliability.csv`) and figures in `audited_outputs/figures/` (`fig1_synergy_vs_augmentation.png`, `fig2_contour_funnel.png`, `fig3_nace_ai_adoption_vs_synergy.png`).
+## Overall Synergy Versus Augmentation (RQ1)
+
+Table 1 reports the three-level REML estimates with CR2 cluster-robust standard errors across all 392 effect sizes and 81 studies (`audited_outputs/tables/table1_overall_effects.csv`).
+
+| Baseline / Sample | $k$ | Studies | Hedges' $g$ | CR2 SE | $t$ | $df_{\text{Satt}}$ | $p$ | 95% CI | 95% PI | $I^2_{\text{total}}$ (%) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | ---: |
+| Synergy (All) | 392 | 81 | -0.2289 | 0.0843 | -2.717 | 74.15 | 0.0082 | [-0.3945, -0.0633] | [-2.2724, 1.8145] | 97.45 |
+| Augmentation (All) | 392 | 81 | 0.5912 | 0.0619 | 9.543 | 76.72 | < 0.0001 | [0.4694, 0.7130] | [-0.6782, 1.8606] | 93.98 |
+| Synergy (NACE Assigned Only) | 248 | 59 | -0.3115 | 0.0903 | -3.449 | 55.76 | 0.0011 | [-0.4894, -0.1337] | [-1.8428, 1.2197] | 95.65 |
+| Synergy (Eurostat In-Scope Only) | 118 | 23 | -0.2913 | 0.1695 | -1.719 | 21.81 | 0.0998 | [-0.6270, 0.0443] | [-2.0055, 1.4228] | 96.37 |
+
+The two baselines point in opposite directions. Relative to unaided humans, AI assistance produces a large, positive augmentation effect ($g = 0.5912$, 95% CI $[0.4694, 0.7130]$, $t = 9.543$, $p = 1.12 \times 10^{-14}$). Relative to the best standalone agent, human-AI teams show a statistically significant loss ($g = -0.2289$, 95% CI $[-0.3945, -0.0633]$, $t = -2.717$, $p = 0.0082$). Heterogeneity is very high for both models. For synergy, $Q(391) = 8605.956$ ($p < 0.0001$), and total $I^2 = 97.45\%$ splits into $68.30\%$ within-study variance ($\tau^2_{\text{L2}} = 0.75214$) and $29.15\%$ between-study variance ($\tau^2_{\text{L3}} = 0.32105$). The 95% prediction interval spans $[-2.2724, 1.8145]$.
+
+Sensitivity analyses show that negative synergy is not an artifact of generic laboratory tasks. Limiting the sample to the 248 NACE-assigned effect sizes (59 studies) produces a slightly larger loss ($g = -0.3115$, SE = $0.0903$, $p = 0.0011$). When the sample is restricted further to the 118 effect sizes (23 studies) inside the Eurostat enterprise survey frame, the point estimate is comparable ($g = -0.2913$, SE = $0.1695$, $p = 0.0998$), with wider intervals caused by fewer study clusters. Figure 1 displays the gap between synergy and augmentation across task types.
+
+![Human-AI Synergy vs. Augmentation by Task Type](../audited_outputs/figures/fig1_synergy_vs_augmentation.png)
+
+## Moderator Meta-Regressions (RQ1 and RQ2)
+
+Table 2 summarizes single-moderator three-level REML meta-regressions on synergy effect sizes with CR2 inference (`audited_outputs/tables/table2_moderator_metareg.csv`).
+
+| Moderator | Term | $k$ | Estimate | CR2 SE | $t$ | $p$ | $Q_M$ | $p(Q_M)$ |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `task_type` | Intercept (Creative) | 392 | 0.1542 | 0.1418 | 1.087 | 0.3101 | 2.747 | 0.0983 |
+| `task_type` | Decision vs. Creative | 392 | -0.4329 | 0.1691 | -2.560 | 0.0289 | 2.747 | 0.0983 |
+| `model_generation` | Intercept (LLM) | 392 | -0.2336 | 0.1117 | -2.091 | 0.0850 | 0.000 | 0.9873 |
+| `model_generation` | Traditional ML vs. LLM | 392 | 0.0049 | 0.1442 | 0.034 | 0.9737 | 0.000 | 0.9873 |
+| `expertise` | Intercept (Expert) | 392 | -0.2811 | 0.1219 | -2.305 | 0.0282 | 0.220 | 0.6390 |
+| `expertise` | Non-expert vs. Expert | 392 | 0.0810 | 0.1628 | 0.498 | 0.6206 | 0.220 | 0.6390 |
+| `error_exposure` | Intercept (No) | 247 | -0.2802 | 0.1030 | -2.721 | 0.0128 | 0.148 | 0.7007 |
+| `error_exposure` | Yes vs. No | 247 | 0.0814 | 0.1961 | 0.415 | 0.6811 | 0.148 | 0.7007 |
+| `time_pressure` | Intercept (No) | 22 | -0.1905 | 0.1345 | -1.416 | 0.2519 | 0.129 | 0.7235 |
+| `time_pressure` | Yes vs. No | 22 | -0.0897 | 0.2609 | -0.344 | 0.7491 | 0.129 | 0.7235 |
+| `ai_superior` | Intercept (Human >= AI) | 392 | 0.3215 | 0.1081 | 2.974 | 0.0055 | 52.263 | < 0.0001 |
+| `ai_superior` | AI > Human vs. Human >= AI | 392 | -0.8374 | 0.1566 | -5.348 | < 0.0001 | 52.263 | < 0.0001 |
+
+Four main patterns appear in Table 2. First, standalone AI superiority is the dominant source of heterogeneity, supporting H1. When humans match or outperform standalone AI (`ai_superior = 0`), synergy is positive ($g = 0.3215$, SE = $0.1081$, $t = 2.974$, $p = 0.0055$). When standalone AI beats humans (`ai_superior = 1`), synergy drops by $-0.8374$ standard deviations ($t = -5.348$, $p = 2.57 \times 10^{-5}$; omnibus $Q_M = 52.263$, $p = 2.58 \times 10^{-12}$). In descriptive terms, decision tasks where AI exceeds humans ($k = 239$, 59 studies) average $g = -0.61$ in synergy alongside $g = +0.75$ in augmentation, whereas decision tasks where humans outperform AI ($k = 113$, 35 studies) average $g = +0.42$ in synergy.
+
+Second, task type separates decision loss from creative performance, partially supporting H2. Under CR2 estimation, synergy is lower on decision-making tasks than on creative tasks (slope $= -0.4329$, SE = $0.1691$, $t = -2.560$, $p = 0.0289$; omnibus $Q_M = 2.747$, $p = 0.0983$). Creative tasks retain a positive intercept ($g = 0.1542$, SE = $0.1418$), although the estimate is imprecise ($p = 0.3101$) after adding recent LLM design experiments with near-parity outcomes [@vo2025designs].
+
+Third, LLM-era studies match the synergy deficit seen under traditional ML. Across the 7 added 2024-2026 LLM experiments ($k = 22$), estimated synergy is $g = -0.2336$ (SE = $0.1117$, $p = 0.0850$). The contrast against traditional ML approaches zero (difference $= 0.0049$, SE = $0.1442$, $t = 0.034$, $p = 0.9737$). Moving from task-specific classifiers to general-purpose LLMs has not eliminated collaboration loss relative to the best standalone agent.
+
+Fourth, H3 is not supported by single-moderator tests. Expertise (non-expert versus expert slope $= 0.0810$, $p = 0.6206$), explicit error exposure (slope $= 0.0814$, $p = 0.6811$, $k = 247$), and time pressure in the LLM cohort (slope $= -0.0897$, $p = 0.7491$, $k = 22$) remain non-significant alone. Both expert samples ($g = -0.2811$, $p = 0.0282$) and no-error-exposure baselines ($g = -0.2802$, $p = 0.0128$) show negative synergy. High within-study variance ($I^2_{\text{L2}} = 68.30\%$) suggests that task-level calibration matters more than broad demographic labels.
+
+## Publication Bias and Small-Study Effects
+
+Table 3 lists the multilevel Egger test results (`audited_outputs/tables/table3_publication_bias.csv`), and Figure 2 shows the contour-enhanced funnel plot for synergy.
+
+| Baseline | Intercept | Slope (SEI) | CR2 SE | $t$ | $p$ |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Synergy | -0.0431 | -0.7019 | 1.0451 | -0.672 | 0.5099 |
+| Augmentation | 0.0422 | 2.1374 | 0.9414 | 2.270 | 0.0328 |
+
+For synergy, the Egger slope is close to zero ($-0.7019$, SE = $1.0451$, $p = 0.5099$), so there is no statistical evidence that small-study asymmetry drives the negative synergy result. Augmentation shows a statistically significant positive Egger slope ($2.1374$, SE = $0.9414$, $p = 0.0328$). Smaller studies therefore report larger gains over unaided humans than larger studies do.
+
+![Contour-Enhanced Funnel Plot (Synergy)](../audited_outputs/figures/fig2_contour_funnel.png)
+
+## Alignment with European Enterprise AI Adoption (RQ3)
+
+Eurostat `isoc_eb_ain2` (`audited_outputs/tables/table_s1_eurostat_ai_adoption.csv`) tracks EU27 enterprise AI adoption between 2021 and 2025. Adoption is concentrated in knowledge-intensive sectors. Information and Communication (NACE J) rose from 25.37% in 2021 to 48.72% in 2024 and 62.52% in 2025 (32-country mean 58.38%). Professional, Scientific, and Technical Activities (NACE M) rose from 17.39% in 2021 to 40.43% in 2025 (32-country mean 36.21%). Other 2025 EU27 rates are lower: Electricity and Gas (D) at 33.57%, Real Estate (L) at 24.76%, Administrative and Support Services (N) at 19.86%, Wholesale and Retail Trade (G) at 18.62%, Manufacturing (C) at 17.27%, Accommodation and Food Services (I) at 11.98%, and Transportation and Storage (H) at 11.15%.
+
+Pairing these adoption figures with NACE-mapped experimental studies (`audited_outputs/figures/fig3_nace_ai_adoption_vs_synergy.png`) reveals three patterns. First, Europe's two fastest-adopting commercial sectors are negative in average experimental synergy. NACE J ($k = 48$, 8 studies, 70.8% decision tasks) averages $g = -0.16$ in synergy and $g = +0.18$ in augmentation, and NACE M ($k = 13$, 3 studies, 53.8% decision tasks) averages $g = -0.26$ in synergy and $g = +0.51$ in augmentation.
+
+Second, the steepest experimental losses are in service sectors dominated by decision tasks where AI frequently leads. NACE I ($k = 20$, 3 studies, mean synergy $g = -0.99$), NACE L ($k = 16$, 3 studies, mean synergy $g = -0.64$), and NACE H ($k = 6$, 2 studies, mean synergy $g = -1.24$) pair large losses with lower 2025 EU27 adoption rates (11.15% to 24.76%). Retail and e-commerce tasks (NACE G, $k = 10$, 2 studies, mean synergy $g = +0.82$) and administrative tasks (NACE N, $k = 4$, 2 studies, mean synergy $g = +0.25$) show positive mean synergy, coinciding with lower shares of AI-superior tasks (40% and 25%, respectively).
+
+Third, experimental evidence is concentrated outside Eurostat's enterprise survey frame (`C10-S951_X_K`). Healthcare (NACE Q: $k = 86$, 26 studies, mean synergy $g = -0.17$, mean augmentation $g = +0.60$, 90.7% decision tasks) and Public Administration and Justice (NACE O: $k = 29$, 7 studies, mean synergy $g = -0.54$, 100% decision tasks) supply 115 of the 248 NACE-assigned effect sizes but are excluded from `isoc_eb_ain2`.
+
+![NACE Rev. 2 Enterprise AI Adoption vs. Human-AI Synergy](../audited_outputs/figures/fig3_nace_ai_adoption_vs_synergy.png)
 
 # Discussion
 
-Interpret the empirical divergence between synergy and augmentation, task-level moderators, and the alignment between experimental evidence and real-world enterprise AI adoption rates.
+## Persistence of Synergy Losses in the LLM Era
+
+Extending @vaccaro2024combinations into 2024-2026 LLM experiments reveals stable average effects. Overall synergy across all 392 effect sizes is $g = -0.2289$, and LLM-era synergy ($g = -0.2336$) is statistically indistinguishable from traditional ML ($p = 0.9737$). Individual RCTs in the extension cohort mirror this result. In clinical diagnostic reasoning [@goh2024diagnostic] and patient management [@goh2025management], standalone GPT-4 matched or outperformed physicians, yet physicians working with GPT-4 failed to beat standalone GPT-4. In research software reproducibility [@brodeur2026aiassisted] and electrodiagnostic reporting [@gorenshtein2025emg], human experts beat standalone AI, and AI assistance produced small or mixed synergy. In educational tutoring evaluation [@chen2026paradox], neither experienced tutors nor non-experts surpassed standalone GPT-4 even when inline text reasoning accompanied model labels.
+
+The dominance of `ai_superior` ($Q_M = 52.263$, $p < 0.0001$) clarifies the mechanism behind these outcomes. When humans outperform AI alone, AI serves as an error checker or draft source that lifts team scores ($g = +0.3215$). When AI outperforms humans alone, human review often introduces miscalibrated overrides, pulling team performance below the model ($-0.8374$ shift). The diverging Egger tests reinforce this warning: augmentation shows positive small-study bias ($p = 0.0328$), whereas synergy is free of such bias ($p = 0.5099$). Evaluations that benchmark only against unaided humans can overstate operational value while hiding losses relative to standalone AI.
+
+## Implications for Task Allocation
+
+The Eurostat `isoc_eb_ain2` comparison is directly relevant to organizational workflow design. High adoption in Information and Communication (62.52% in 2025) and Professional and Technical Services (40.43%) indicates rapid deployment inside sectors where decision-heavy experimental tasks still show negative synergy. Rather than defaulting to uniform human-in-the-loop review, organizations can apply three baseline-calibrated rules:
+
+1. **Test all three arms in pilot evaluations**: Measuring human-only, AI-only, and human-AI performance together avoids adopting workflows that beat unaided staff yet trail standalone AI.
+2. **Use selective delegation where AI leads**: On structured decision tasks where standalone AI exceeds human accuracy, high-confidence cases are better routed directly to automated processing, reserving human judgment for uncertain or out-of-distribution cases [@xu2026complementarity].
+3. **Keep humans leading where comparative advantage persists**: On tasks where humans match or beat standalone AI, or in generative tasks requiring domain synthesis, human-AI pairing yields more consistent positive synergy.
+
+## Limitations
+
+Four limitations bound these findings. First, literature search relied strictly on open-access infrastructure (OpenAlex, PubMed/PMC, Crossref, arXiv, and public OSF archives) rather than subscription indexes such as Web of Science or Scopus. Paywalled experiments lacking open abstracts or full metadata may be omitted. Second, although the LLM extension adds 7 verified studies (22 effect sizes) with complete three-arm statistics, statistical power for LLM-only moderators such as `time_pressure` ($k = 22$, 7 studies) is low. Ongoing updates are needed as additional 2025-2026 RCTs publish full arm-level summary statistics. Third, Eurostat `isoc_eb_ain2` covers European enterprises with 10 or more employees in NACE sections C-N (excluding finance K) and omits healthcare (Q), public administration (O), and education (P). Only 50 experimental effect sizes across 12 studies match directly onto country-year or EU sector-year adoption rates, so the macro comparison captures sectoral alignment rather than causal firm-level effects. Fourth, single-author screening and coding were audited via rule-based triage, verification against primary tables and public source data, and full recheck agreement ($\kappa = 1.00$), yet independent dual-coder review would further reduce extraction error in future updates.
 
 # Conclusion
 
-Summarize methodological contributions, practical guidance for human-led versus AI-led task allocation, and limitations of free-access database coverage.
+Across 392 effect sizes from 81 experimental studies (2015-2026), human-AI collaboration is stronger than unaided humans ($g = 0.5912$) yet weaker than the best standalone agent ($g = -0.2289$). That synergy loss persists in 2024-2026 LLM experiments and is driven primarily by standalone AI superiority rather than participant expertise, error exposure, or time pressure alone. Pairing these estimates with Eurostat enterprise AI adoption data shows that Europe's fastest-adopting sectors are deploying AI into decision-heavy domains where uniform human oversight risks performance loss. Consistent synergy requires calibrated, task-specific delegation grounded in three-arm evaluation.
