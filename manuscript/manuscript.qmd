@@ -75,12 +75,12 @@ Enterprise AI adoption data were retrieved from Eurostat `isoc_eb_ain2` (`src/01
 
 Table 1 reports the three-level REML estimates with CR2 cluster-robust standard errors across all 392 effect sizes and 81 studies (`audited_outputs/tables/table1_overall_effects.csv`).
 
-| Baseline / Sample | $k$ | Studies | Hedges' $g$ | CR2 SE | $t$ | $df_{\text{Satt}}$ | $p$ | 95% CI | 95% PI | $I^2_{\text{total}}$ (%) |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | ---: |
-| Synergy (All) | 392 | 81 | -0.2289 | 0.0843 | -2.717 | 74.15 | 0.0082 | [-0.3945, -0.0633] | [-2.2724, 1.8145] | 97.45 |
-| Augmentation (All) | 392 | 81 | 0.5912 | 0.0619 | 9.543 | 76.72 | < 0.0001 | [0.4694, 0.7130] | [-0.6782, 1.8606] | 93.98 |
-| Synergy (NACE Assigned Only) | 248 | 59 | -0.3115 | 0.0903 | -3.449 | 55.76 | 0.0011 | [-0.4894, -0.1337] | [-1.8428, 1.2197] | 95.65 |
-| Synergy (Eurostat In-Scope Only) | 118 | 23 | -0.2913 | 0.1695 | -1.719 | 21.81 | 0.0998 | [-0.6270, 0.0443] | [-2.0055, 1.4228] | 96.37 |
+| Baseline / Sample       | $k$ | Studies | Hedges' $g$ | CR2 SE | $t$ | $df_{\text{Satt}}$ | $p$ | 95% CI | 95% PI | $I^2_{\text{total}}$ (%) |
+| :---------------------- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | ---: |
+| Synergy (All)           | 392 | 81 | -0.2289 | 0.0843 | -2.717 | 74.15 | 0.0082 | [-0.3945, -0.0633] | [-2.2724, 1.8145] | 97.45 |
+| Augmentation (All)      | 392 | 81 | 0.5912 | 0.0619 | 9.543 | 76.72 | < 0.0001 | [0.4694, 0.7130] | [-0.6782, 1.8606] | 93.98 |
+| Synergy (NACE Assigned) | 248 | 59 | -0.3115 | 0.0903 | -3.449 | 55.76 | 0.0011 | [-0.4894, -0.1337] | [-1.8428, 1.2197] | 95.65 |
+| Synergy (Eurostat Scope) | 118 | 23 | -0.2913 | 0.1695 | -1.719 | 21.81 | 0.0998 | [-0.6270, 0.0443] | [-2.0055, 1.4228] | 96.37 |
 
 The two baselines point in opposite directions. Relative to unaided humans, AI assistance produces a large, positive augmentation effect ($g = 0.5912$, 95% CI $[0.4694, 0.7130]$, $t = 9.543$, $p = 1.12 \times 10^{-14}$). Relative to the best standalone agent, human-AI teams show a statistically significant loss ($g = -0.2289$, 95% CI $[-0.3945, -0.0633]$, $t = -2.717$, $p = 0.0082$). Heterogeneity is very high for both models. For synergy, $Q(391) = 8605.956$ ($p < 0.0001$), and total $I^2 = 97.45\%$ splits into $68.30\%$ within-study variance ($\tau^2_{\text{L2}} = 0.75214$) and $29.15\%$ between-study variance ($\tau^2_{\text{L3}} = 0.32105$). The 95% prediction interval spans $[-2.2724, 1.8145]$.
 
@@ -94,18 +94,18 @@ Table 2 summarizes single-moderator three-level REML meta-regressions on synergy
 
 | Moderator | Term | $k$ | Estimate | CR2 SE | $t$ | $p$ | $Q_M$ | $p(Q_M)$ |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `task_type` | Intercept (Creative) | 392 | 0.1542 | 0.1418 | 1.087 | 0.3101 | 2.747 | 0.0983 |
-| `task_type` | Decision vs. Creative | 392 | -0.4329 | 0.1691 | -2.560 | 0.0289 | 2.747 | 0.0983 |
-| `model_generation` | Intercept (LLM) | 392 | -0.2336 | 0.1117 | -2.091 | 0.0850 | 0.000 | 0.9873 |
-| `model_generation` | Traditional ML vs. LLM | 392 | 0.0049 | 0.1442 | 0.034 | 0.9737 | 0.000 | 0.9873 |
-| `expertise` | Intercept (Expert) | 392 | -0.2811 | 0.1219 | -2.305 | 0.0282 | 0.220 | 0.6390 |
-| `expertise` | Non-expert vs. Expert | 392 | 0.0810 | 0.1628 | 0.498 | 0.6206 | 0.220 | 0.6390 |
-| `error_exposure` | Intercept (No) | 247 | -0.2802 | 0.1030 | -2.721 | 0.0128 | 0.148 | 0.7007 |
-| `error_exposure` | Yes vs. No | 247 | 0.0814 | 0.1961 | 0.415 | 0.6811 | 0.148 | 0.7007 |
-| `time_pressure` | Intercept (No) | 22 | -0.1905 | 0.1345 | -1.416 | 0.2519 | 0.129 | 0.7235 |
-| `time_pressure` | Yes vs. No | 22 | -0.0897 | 0.2609 | -0.344 | 0.7491 | 0.129 | 0.7235 |
-| `ai_superior` | Intercept (Human >= AI) | 392 | 0.3215 | 0.1081 | 2.974 | 0.0055 | 52.263 | < 0.0001 |
-| `ai_superior` | AI > Human vs. Human >= AI | 392 | -0.8374 | 0.1566 | -5.348 | < 0.0001 | 52.263 | < 0.0001 |
+| Task type | Intercept (Creative) | 392 | 0.1542 | 0.1418 | 1.087 | 0.3101 | 2.747 | 0.0983 |
+| Task type | Decision vs. Creative | 392 | -0.4329 | 0.1691 | -2.560 | 0.0289 | 2.747 | 0.0983 |
+| Model gen. | Intercept (LLM) | 392 | -0.2336 | 0.1117 | -2.091 | 0.0850 | 0.000 | 0.9873 |
+| Model gen. | Traditional ML vs. LLM | 392 | 0.0049 | 0.1442 | 0.034 | 0.9737 | 0.000 | 0.9873 |
+| Expertise | Intercept (Expert) | 392 | -0.2811 | 0.1219 | -2.305 | 0.0282 | 0.220 | 0.6390 |
+| Expertise | Non-expert vs. Expert | 392 | 0.0810 | 0.1628 | 0.498 | 0.6206 | 0.220 | 0.6390 |
+| Error exposure | Intercept (No) | 247 | -0.2802 | 0.1030 | -2.721 | 0.0128 | 0.148 | 0.7007 |
+| Error exposure | Yes vs. No | 247 | 0.0814 | 0.1961 | 0.415 | 0.6811 | 0.148 | 0.7007 |
+| Time pressure | Intercept (No) | 22 | -0.1905 | 0.1345 | -1.416 | 0.2519 | 0.129 | 0.7235 |
+| Time pressure | Yes vs. No | 22 | -0.0897 | 0.2609 | -0.344 | 0.7491 | 0.129 | 0.7235 |
+| AI superiority | Intercept (Human >= AI) | 392 | 0.3215 | 0.1081 | 2.974 | 0.0055 | 52.263 | < 0.0001 |
+| AI superiority | AI > Human vs. Human >= AI | 392 | -0.8374 | 0.1566 | -5.348 | < 0.0001 | 52.263 | < 0.0001 |
 
 Four main patterns appear in Table 2. First, standalone AI superiority is the dominant source of heterogeneity, supporting H1. When humans match or outperform standalone AI (`ai_superior = 0`), synergy is positive ($g = 0.3215$, SE = $0.1081$, $t = 2.974$, $p = 0.0055$). When standalone AI beats humans (`ai_superior = 1`), synergy drops by $-0.8374$ standard deviations ($t = -5.348$, $p = 2.57 \times 10^{-5}$; omnibus $Q_M = 52.263$, $p = 2.58 \times 10^{-12}$). In descriptive terms, decision tasks where AI exceeds humans ($k = 239$, 59 studies) average $g = -0.61$ in synergy alongside $g = +0.75$ in augmentation, whereas decision tasks where humans outperform AI ($k = 113$, 35 studies) average $g = +0.42$ in synergy.
 
