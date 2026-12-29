@@ -176,7 +176,7 @@ The author declares no known competing financial interests or personal relations
 
 ## Data and Code Availability
 
-All analysis scripts (`src/01_fetch_eurostat_oecd.py` through `src/06_audit_manuscript.py`), configuration files (`config/search_config.yaml`), the verified 2024-2026 LLM extension table (`protocol/llm_extension_2024_2026.csv`), and all audited summary tables and figures (`audited_outputs/`) are publicly reproducible from the project repository. Third-party benchmark data from @vaccaro2024combinations are retrieved directly from their public Open Science Framework archive, and European enterprise AI adoption statistics are retrieved directly from the public Eurostat `isoc_eb_ain2` API.
+All analysis scripts (`src/01_fetch_eurostat_oecd.py` through `src/06_audit_manuscript.py`), configuration files (`config/search_config.yaml`), the verified 2024-2026 LLM extension table (`protocol/llm_extension_2024_2026.csv`), and all audited summary tables and figures (`audited_outputs/`) are publicly reproducible from the project repository and archived on Zenodo (concept DOI: `10.5281/zenodo.25754062`; release v1.0.1: `10.5281/zenodo.25754063`). Third-party benchmark data from @vaccaro2024combinations are retrieved directly from their public Open Science Framework archive, and European enterprise AI adoption statistics are retrieved directly from the public Eurostat `isoc_eb_ain2` API.
 
 ## Declaration of Generative AI and AI-Assisted Technologies in the Writing Process
 

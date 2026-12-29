@@ -5,6 +5,7 @@
 人間とAIの協働はいつ「シナジー」から「過信・嫌悪の損失」へ転じるのか？―意思決定・創作・誤り露出を分離した多層メタ分析と欧州企業AI導入パネルの統合検証
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/netch-git/human-ai-synergy-meta/blob/main/notebooks/00_run_full_pipeline_colab.ipynb)
+[![DOI](https://zenodo.org/badge/github/1511251873.svg)](https://doi.org/10.5281/zenodo.25754062)
 
 * **Origin Archive**: [`netch-git/paper-idea-archive`](https://github.com/netch-git/paper-idea-archive) (`008`)
 * **Base Constitution**: [`netch-git/paper-template`](https://github.com/netch-git/paper-template)

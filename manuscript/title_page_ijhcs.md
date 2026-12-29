@@ -21,7 +21,8 @@ Full Length Article (Multilevel Meta-Analysis)
 
 ## Replication Repository
 
-https://github.com/netch-git/human-ai-synergy-meta
+- GitHub: https://github.com/netch-git/human-ai-synergy-meta
+- Zenodo Archive (concept DOI): https://doi.org/10.5281/zenodo.25754062 (v1.0.1: https://doi.org/10.5281/zenodo.25754063)
 
 ## Funding
 
